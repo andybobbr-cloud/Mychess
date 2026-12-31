@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мои Шахматы</title>
+  <title>FriedChess</title>
   <style>
     body { background: #161512; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
+    h2 { text-align: center; letter-spacing: 1px; margin-bottom: 12px; color: #fbbf24; text-shadow: 0 0 12px rgba(251, 191, 36, 0.4); }
     #board { width: 100%; max-width: 400px; touch-action: none; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
     #status { margin: 15px 0; font-size: 18px; font-weight: bold; }
     .btns { display: flex; gap: 10px; }
@@ -14,7 +15,7 @@
   </style>
 </head>
 <body>
-  <h2>Мои Шахматы ⚡</h2>
+  <h2>FriedChess 🔥</h2>
   <div id="board"></div>
   <div id="status">Загрузка Stockfish...</div>
   <div class="btns">
@@ -22,7 +23,7 @@
     <button onclick="undoMove()">Отменить ход</button>
   </div>
 
-  <script src="fx.js?v=1"></script>
+  <script src="fx.js?v=5"></script>
   <script>
     const urls = {
       css: atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmNzcw=='),
@@ -40,6 +41,15 @@
     const statusEl = document.getElementById('status');
     const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
+    function findKing(color) {
+      const b = game.board();
+      for (let r = 0; r < 8; r++)
+        for (let c = 0; c < 8; c++)
+          if (b[r][c] && b[r][c].type === 'k' && b[r][c].color === color)
+            return 'abcdefgh'[c] + (8 - r);
+      return null;
+    }
+
     function evalMoveFX(move) {
       if (game.in_checkmate()) return triggerMoveFX(move.to, 'brilliant');
       const attacked = game.moves({ verbose: true }).some(m => m.to === move.to && val[m.captured] > val[move.piece]);
@@ -50,7 +60,9 @@
 
     function updateStatus() {
       if (!game) return;
-      if (game.in_checkmate()) statusEl.innerText = game.turn() === 'b' ? 'Победа! Мат! 🏆' : 'Мат! Победил Stockfish.';
+      const check = game.in_check(), mate = game.in_checkmate();
+      setTimeout(() => updateKingFX(findKing(game.turn()), check, mate), 40);
+      if (mate) statusEl.innerText = game.turn() === 'b' ? 'МАТ! Король повержен! 🏆' : 'МАТ! Победил Stockfish.';
       else if (game.in_draw()) statusEl.innerText = 'Ничья!';
       else statusEl.innerText = game.turn() === 'w' ? 'Ваш ход (Белые)' : 'Stockfish думает...';
     }
@@ -61,8 +73,20 @@
       sf.postMessage('go depth 10');
     }
 
-    function resetGame() { if (!game) return; game.reset(); board.start(); document.querySelectorAll('.fx-badge').forEach(e => e.remove()); updateStatus(); }
-    function undoMove() { if (!game) return; game.undo(); game.undo(); board.position(game.fen()); document.querySelectorAll('.fx-badge').forEach(e => e.remove()); updateStatus(); }
+    function resetGame() {
+      if (!game) return;
+      game.reset(); board.start();
+      document.querySelectorAll('.fx-badge').forEach(e => e.remove());
+      document.querySelectorAll('.king-fire, .king-defeat').forEach(e => e.classList.remove('king-fire', 'king-defeat'));
+      updateStatus();
+    }
+
+    function undoMove() {
+      if (!game) return;
+      game.undo(); game.undo(); board.position(game.fen());
+      document.querySelectorAll('.fx-badge').forEach(e => e.remove());
+      updateStatus();
+    }
 
     async function start() {
       await load(urls.jq); await load(urls.cb); await load(urls.ch);
