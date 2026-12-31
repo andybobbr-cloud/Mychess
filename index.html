@@ -7,70 +7,78 @@
   <style>
     body { background: #1e1e1e; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
     #board { width: 100%; max-width: 400px; touch-action: none; }
-    #status { margin-top: 15px; font-size: 18px; }
+    #status { margin: 15px 0; font-size: 18px; }
+    .btns { display: flex; gap: 10px; }
+    button { background: #3b82f6; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+    button:active { opacity: 0.8; }
   </style>
 </head>
 <body>
   <h2>Мои Шахматы</h2>
   <div id="board"></div>
   <div id="status">Загрузка доски...</div>
+  <div class="btns">
+    <button onclick="resetGame()">Новая игра</button>
+    <button onclick="undoMove()">Отменить ход</button>
+  </div>
 
   <script>
-    const h = 'https://';
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = h + 'https://unpkg.com';
-    document.head.appendChild(css);
+    const urls = {
+      css: atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmNzcw=='),
+      jq:  atob('aHR0cHM6Ly9jb2RlLmpxdWVyeS5jb20vanF1ZXJ5LTMuNy4xLm1pbi5qcw=='),
+      cb:  atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmpz'),
+      ch:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw=='),
+      img: atob('aHR0cHM6Ly9jaGVzc2JvYXJkanMuY29tL2ltZy9jaGVzc3BpZWNlcy93aWtpcGVkaWEve3BpZWNlfS5wbmc=')
+    };
 
-    function loadScript(url) {
-      return new Promise((resolve) => {
-        const s = document.createElement('script');
-        s.src = url;
-        s.onload = resolve;
-        document.body.appendChild(s);
-      });
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = urls.css;
+    document.head.appendChild(link);
+
+    const load = src => new Promise(res => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; document.body.appendChild(s);
+    });
+
+    let game, board;
+    const statusEl = document.getElementById('status');
+
+    function updateStatus() {
+      if (!game) return;
+      if (game.in_checkmate()) statusEl.innerText = 'Мат! Игра окончена.';
+      else if (game.in_draw()) statusEl.innerText = 'Ничья!';
+      else statusEl.innerText = game.turn() === 'w' ? 'Ваш ход (Белые)' : 'Бот думает...';
     }
 
-    async function init() {
-      await loadScript(h + 'https://jquery.com');
-      await loadScript(h + 'https://unpkg.com');
-      await loadScript(h + 'https://cloudflare.com');
+    function makeBotMove() {
+      const moves = game.moves();
+      if (game.game_over() || moves.length === 0) return;
+      game.move(moves[Math.floor(Math.random() * moves.length)]);
+      board.position(game.fen());
+      updateStatus();
+    }
 
-      const game = new Chess();
-      const statusEl = document.getElementById('status');
-      statusEl.innerText = 'Ваш ход (Белые)';
+    function resetGame() { if (!game) return; game.reset(); board.start(); updateStatus(); }
+    function undoMove() { if (!game) return; game.undo(); game.undo(); board.position(game.fen()); updateStatus(); }
 
-      function makeBotMove() {
-        const moves = game.moves();
-        if (game.game_over() || moves.length === 0) return;
-        const randomMove = moves[Math.floor(Math.random() * moves.length)];
-        game.move(randomMove);
-        board.position(game.fen());
-        updateStatus();
-      }
-
-      function updateStatus() {
-        if (game.in_checkmate()) statusEl.innerText = 'Мат! Игра окончена.';
-        else if (game.in_draw()) statusEl.innerText = 'Ничья!';
-        else statusEl.innerText = game.turn() === 'w' ? 'Ваш ход (Белые)' : 'Бот думает...';
-      }
-
-      const board = Chessboard('board', {
-        draggable: true,
-        position: 'start',
-        pieceTheme: h + 'https://chessboardjs.com{piece}.png',
-        onDragStart: (source, piece) => !game.game_over() && piece.search(/^w/) !== -1,
-        onDrop: (source, target) => {
-          const move = game.move({ from: source, to: target, promotion: 'q' });
-          if (move === null) return 'snapback';
-          updateStatus();
-          setTimeout(makeBotMove, 250);
+    async function start() {
+      await load(urls.jq);
+      await load(urls.cb);
+      await load(urls.ch);
+      game = new Chess();
+      board = Chessboard('board', {
+        draggable: true, position: 'start', pieceTheme: urls.img,
+        onDragStart: (s, p) => !game.game_over() && p.search(/^w/) !== -1,
+        onDrop: (s, t) => {
+          if (!game.move({ from: s, to: t, promotion: 'q' })) return 'snapback';
+          updateStatus(); setTimeout(makeBotMove, 250);
         },
         onSnapEnd: () => board.position(game.fen())
       });
+      updateStatus();
     }
-
-    init();
+    start();
   </script>
 </body>
 </html>
