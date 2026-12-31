@@ -4,119 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <style>
-    body { background: #161512; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
-    h2 { text-align: center; letter-spacing: 1px; margin-bottom: 12px; color: #fbbf24; text-shadow: 0 0 12px rgba(251, 191, 36, 0.4); }
-    #board { width: 100%; max-width: 400px; touch-action: none; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
-    #status { margin: 15px 0; font-size: 18px; font-weight: bold; }
-    .btns { display: flex; gap: 10px; }
-    button { background: #3b82f6; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
-    button:active { opacity: 0.8; }
-  </style>
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-  <h2>FriedChess 🔥</h2>
-  <div id="board"></div>
-  <div id="status">Загрузка Stockfish...</div>
-  <div class="btns">
-    <button onclick="resetGame()">Новая игра</button>
-    <button onclick="undoMove()">Отменить ход</button>
+  <header>
+    <div class="logo">FriedChess</div>
+    <select id="themeSel" onchange="setTheme(this.value)">
+      <option value="">Доска: Emerald</option>
+      <option value="theme-classic">Доска: Classic</option>
+      <option value="theme-neon">Доска: Cyber</option>
+    </select>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchMode('bot', this)">Играть</div>
+    <div class="tab" onclick="switchMode('puzzle', this)">Тактика</div>
+    <div class="tab" onclick="switchMode('lesson', this)">Академия</div>
+    <div class="tab" onclick="switchMode('p2p', this)">Дуэль</div>
   </div>
 
-  <script src="fx.js?v=5"></script>
-  <script>
-    const urls = {
-      css: atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmNzcw=='),
-      jq:  atob('aHR0cHM6Ly9jb2RlLmpxdWVyeS5jb20vanF1ZXJ5LTMuNy4xLm1pbi5qcw=='),
-      cb:  atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmpz'),
-      ch:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw=='),
-      img: atob('aHR0cHM6Ly9jaGVzc2JvYXJkanMuY29tL2ltZy9jaGVzc3BpZWNlcy93aWtpcGVkaWEve3BpZWNlfS5wbmc='),
-      sf:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM=')
-    };
+  <div id="controls" class="panel"></div>
 
-    const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = urls.css; document.head.appendChild(link);
-    const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; document.body.appendChild(s); });
+  <div class="clocks" id="clockBar">
+    <div class="clock" id="bClock">03:00</div>
+    <div class="clock active" id="wClock">03:00</div>
+  </div>
 
-    let game, board, sf;
-    const statusEl = document.getElementById('status');
-    const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  <div id="board-wrap"><div id="board"></div></div>
+  <div id="status">Инициализация Stockfish...</div>
 
-    function findKing(color) {
-      const b = game.board();
-      for (let r = 0; r < 8; r++)
-        for (let c = 0; c < 8; c++)
-          if (b[r][c] && b[r][c].type === 'k' && b[r][c].color === color)
-            return 'abcdefgh'[c] + (8 - r);
-      return null;
-    }
+  <div class="panel" style="justify-content:center">
+    <button class="primary" onclick="restartCurrent()">Новая партия</button>
+    <button onclick="undoAction()">Назад</button>
+    <button onclick="flipBoard()">Разворот</button>
+  </div>
 
-    function evalMoveFX(move) {
-      if (game.in_checkmate()) return triggerMoveFX(move.to, 'brilliant');
-      const attacked = game.moves({ verbose: true }).some(m => m.to === move.to && val[m.captured] > val[move.piece]);
-      if (attacked && game.in_check()) triggerMoveFX(move.to, 'brilliant');
-      else if (attacked) triggerMoveFX(move.to, 'blunder');
-      else if (move.captured || game.in_check()) triggerMoveFX(move.to, 'great');
-    }
-
-    function updateStatus() {
-      if (!game) return;
-      const check = game.in_check(), mate = game.in_checkmate();
-      setTimeout(() => updateKingFX(findKing(game.turn()), check, mate), 40);
-      if (mate) statusEl.innerText = game.turn() === 'b' ? 'МАТ! Король повержен! 🏆' : 'МАТ! Победил Stockfish.';
-      else if (game.in_draw()) statusEl.innerText = 'Ничья!';
-      else statusEl.innerText = game.turn() === 'w' ? 'Ваш ход (Белые)' : 'Stockfish думает...';
-    }
-
-    function askStockfish() {
-      if (game.game_over()) return;
-      sf.postMessage('position fen ' + game.fen());
-      sf.postMessage('go depth 10');
-    }
-
-    function resetGame() {
-      if (!game) return;
-      game.reset(); board.start();
-      document.querySelectorAll('.fx-badge').forEach(e => e.remove());
-      document.querySelectorAll('.king-fire, .king-defeat').forEach(e => e.classList.remove('king-fire', 'king-defeat'));
-      updateStatus();
-    }
-
-    function undoMove() {
-      if (!game) return;
-      game.undo(); game.undo(); board.position(game.fen());
-      document.querySelectorAll('.fx-badge').forEach(e => e.remove());
-      updateStatus();
-    }
-
-    async function start() {
-      await load(urls.jq); await load(urls.cb); await load(urls.ch);
-      const blob = new Blob([`importScripts('${urls.sf}');`], { type: 'application/javascript' });
-      sf = new Worker(URL.createObjectURL(blob));
-      sf.onmessage = e => {
-        if (typeof e.data === 'string' && e.data.startsWith('bestmove')) {
-          const m = e.data.split(' ')[1];
-          if (m && m !== '(none)') {
-            game.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || 'q' });
-            board.position(game.fen()); updateStatus();
-          }
-        }
-      };
-
-      game = new Chess();
-      board = Chessboard('board', {
-        draggable: true, position: 'start', pieceTheme: urls.img,
-        onDragStart: (s, p) => !game.game_over() && game.turn() === 'w' && p.search(/^w/) !== -1,
-        onDrop: (s, t) => {
-          const move = game.move({ from: s, to: t, promotion: 'q' });
-          if (!move) return 'snapback';
-          setTimeout(() => evalMoveFX(move), 50);
-          updateStatus(); setTimeout(askStockfish, 200);
-        },
-        onSnapEnd: () => board.position(game.fen())
-      });
-      updateStatus();
-    }
-    start();
-  </script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
