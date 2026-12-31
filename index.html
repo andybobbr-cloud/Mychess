@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Мои Шахматы</title>
-  <link rel="stylesheet" href="https://unpkg.com">
   <style>
     body { background: #1e1e1e; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
     #board { width: 100%; max-width: 400px; touch-action: none; }
@@ -14,43 +13,64 @@
 <body>
   <h2>Мои Шахматы</h2>
   <div id="board"></div>
-  <div id="status">Ваш ход (Белые)</div>
+  <div id="status">Загрузка доски...</div>
 
-  <script src="https://jquery.com"></script>
-  <script src="https://unpkg.com"></script>
-  <script src="https://cloudflare.com"></script>
   <script>
-    const game = new Chess();
-    const statusEl = document.getElementById('status');
+    const h = 'https://';
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = h + 'https://unpkg.com';
+    document.head.appendChild(css);
 
-    function makeBotMove() {
-      const moves = game.moves();
-      if (game.game_over() || moves.length === 0) return;
-      const randomMove = moves[Math.floor(Math.random() * moves.length)];
-      game.move(randomMove);
-      board.position(game.fen());
-      updateStatus();
+    function loadScript(url) {
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.onload = resolve;
+        document.body.appendChild(s);
+      });
     }
 
-    function updateStatus() {
-      if (game.in_checkmate()) statusEl.innerText = 'Мат! Игра окончена.';
-      else if (game.in_draw()) statusEl.innerText = 'Ничья!';
-      else statusEl.innerText = game.turn() === 'w' ? 'Ваш ход (Белые)' : 'Бот думает...';
-    }
+    async function init() {
+      await loadScript(h + 'https://jquery.com');
+      await loadScript(h + 'https://unpkg.com');
+      await loadScript(h + 'https://cloudflare.com');
 
-    const board = Chessboard('board', {
-      draggable: true,
-      position: 'start',
-      pieceTheme: 'https://chessboardjs.com{piece}.png',
-      onDragStart: (source, piece) => !game.game_over() && piece.search(/^w/) !== -1,
-      onDrop: (source, target) => {
-        const move = game.move({ from: source, to: target, promotion: 'q' });
-        if (move === null) return 'snapback';
+      const game = new Chess();
+      const statusEl = document.getElementById('status');
+      statusEl.innerText = 'Ваш ход (Белые)';
+
+      function makeBotMove() {
+        const moves = game.moves();
+        if (game.game_over() || moves.length === 0) return;
+        const randomMove = moves[Math.floor(Math.random() * moves.length)];
+        game.move(randomMove);
+        board.position(game.fen());
         updateStatus();
-        setTimeout(makeBotMove, 250);
-      },
-      onSnapEnd: () => board.position(game.fen())
-    });
+      }
+
+      function updateStatus() {
+        if (game.in_checkmate()) statusEl.innerText = 'Мат! Игра окончена.';
+        else if (game.in_draw()) statusEl.innerText = 'Ничья!';
+        else statusEl.innerText = game.turn() === 'w' ? 'Ваш ход (Белые)' : 'Бот думает...';
+      }
+
+      const board = Chessboard('board', {
+        draggable: true,
+        position: 'start',
+        pieceTheme: h + 'https://chessboardjs.com{piece}.png',
+        onDragStart: (source, piece) => !game.game_over() && piece.search(/^w/) !== -1,
+        onDrop: (source, target) => {
+          const move = game.move({ from: source, to: target, promotion: 'q' });
+          if (move === null) return 'snapback';
+          updateStatus();
+          setTimeout(makeBotMove, 250);
+        },
+        onSnapEnd: () => board.position(game.fen())
+      });
+    }
+
+    init();
   </script>
 </body>
 </html>
