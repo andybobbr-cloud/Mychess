@@ -3,44 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FriedChess</title>
-  <link rel="stylesheet" href="style.css?v=1">
+  <title>FriedChess • Lichess Engine</title>
+  <link rel="stylesheet" href="cg.css?v=1">
 </head>
 <body>
   <div class="top">
-    <div class="logo">FRIED<span>CHESS</span></div>
-    <div class="tabs">
-      <button class="active" onclick="setTab('play',this)">Игра</button>
-      <button onclick="setTab('rush',this)">Штурм</button>
-      <button onclick="setTab('lesson',this)">Курс</button>
-      <button onclick="setTab('p2p',this)">Дуэль</button>
-    </div>
+    <div class="logo">FRIED<span>CHESS</span> <small style="font-size:11px;color:#888">PRO</small></div>
+    <span id="evalTxt" style="font-family:monospace;font-weight:900;color:#81b64c">0.0</span>
   </div>
+
   <div class="pbar">
-    <div class="p-left"><div class="av">SF</div><div><div class="pname" id="oppName">Stockfish 1400</div><div class="cap" id="bCap"></div></div></div>
-    <div class="clk" id="bClk">03:00</div>
+    <span id="oppName">Stockfish 1500</span>
+    <span id="moveEval" style="font-size:11px;color:#9e9b97">Точность: —</span>
   </div>
+
   <div class="arena">
     <div class="eval"><div class="eval-w" id="evFill"></div></div>
-    <div id="bwrap"><div id="board"></div></div>
+    <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
   </div>
+
   <div class="pbar">
-    <div class="p-left"><div class="av">ВЫ</div><div><div class="pname" id="uStat">Загрузка...</div><div class="cap" id="wCap"></div></div></div>
-    <div class="clk on" id="wClk">03:00</div>
+    <span id="status">Ваш ход (премувы и стрелки активны)</span>
+    <span id="accTxt" style="color:#81b64c">100%</span>
   </div>
+
   <div class="tape" id="tape">1. ...</div>
-  <div class="review-box" id="revBox">
-    <div>Точность<b id="accVal">94%</b></div><div>Отлично (!)<b id="grVal">0</b></div><div>Зевки (??)<b id="blVal">0</b></div>
-  </div>
-  <div class="bar" id="modeBar"></div>
+
   <div class="bar">
-    <select onchange="document.body.className=this.value"><option value="">Emerald</option><option value="t-wood">Wood</option><option value="t-blue">Blue</option><option value="t-dark">Obsidian</option></select>
-    <select onchange="changePieces(this.value)"><option value="wiki">Neo</option><option value="alpha">Alpha</option><option value="uscf">Classic</option></select>
-    <button style="border-color:var(--accent)" onclick="toggleFX(this)">Эффекты: ВКЛ</button>
-    <button onclick="stepHist(-1)">&lt;</button><button onclick="stepHist(1)">&gt;</button>
-    <button class="go" onclick="resetAll()">Новая</button>
+    <select id="lvl" onchange="document.getElementById('oppName').innerText='Stockfish '+this.options[this.selectedIndex].text">
+      <option value="3">1000</option><option value="7" selected>1500</option><option value="12">2100</option><option value="16">2600</option>
+    </select>
+    <button onclick="undoMove()">Назад</button>
+    <button onclick="cg.toggleOrientation()">Разворот</button>
+    <button class="go" onclick="resetGame()">Новая</button>
   </div>
-  <script src="data.js?v=1"></script>
-  <script src="game.js?v=1"></script>
+
+  <script type="module" src="cg_engine.js?v=1"></script>
 </body>
 </html>
