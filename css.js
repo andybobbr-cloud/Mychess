@@ -56,3 +56,63 @@ body { background: var(--bg); color: #e5e5e5; display: flex; flex-direction: col
 .bar button.go { background: var(--accent); color: #161512; border: none; }
 .review-box { width: 100%; max-width: 450px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-top: 5px; font-size: 12px; display: none; justify-content: space-around; text-align: center; }
 .review-box b { display: block; font-size: 15px; color: var(--accent); }
+if (game.game_over() || !p.startsWith(game.turn())) return false;
+if (tab === 'p2p' && game.turn() !== myCol) return false;
+showHints(s);
+},
+onDrop: (s, t) => {
+clearHints();
+const mv = game.move({ from: s, to: t, promotion: 'q' });
+if (!mv) return 'snapback';
+woodSound(game.in_check() ? 'check' : mv.captured ? 'cap' : 'move');
+syncUI(mv);
+if (tab === 'rush') {
+if (FRIED_PUZZLES[pIdx % FRIED_PUZZLES.length].sol === s + t) {
+markMove(t, 'mk-br', '!!'); rushScore++; pIdx++; renderBar();
+setTimeout(resetAll, 450);
+} else {
+markMove(t, 'mk-bl', '??'); setTimeout(() => { game.undo(); board.position(game.fen()); syncUI(); }, 400);
+}
+return;
+}
+if (tab === 'lesson') {
+if (FRIED_LESSONS[lIdx].sol === s + t) { markMove(t, 'mk-br', '!!'); say('Урок пройден!'); }
+else { markMove(t, 'mk-bl', '??'); setTimeout(() => { game.undo(); board.position(game.fen()); syncUI(); }, 400); }
+return;
+}
+if (tab === 'p2p' && conn) {
+conn.send({ from: s, to: t, promotion: 'q' });
+say(game.in_checkmate() ? 'Победа • Поставлен мат' : 'Ход соперника'); return;
+}
+stats.tot++;
+if (game.in_checkmate()) { markMove(t, 'mk-br', '!!'); stats.gr++; say('Победа • Поставлен мат'); showReview(); return; }
+if (mv.captured || game.in_check()) { markMove(t, 'mk-gr', '!'); stats.gr++; }
+say('Stockfish думает...');
+sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + depth);
+},
+onSnapEnd: () => board.position(game.fen())
+});
+}
+async function init() {
+await load(FRIED_CDN.jq); await load(FRIED_CDN.cb); await load(FRIED_CDN.ch); await load(FRIED_CDN.pr);
+const blob = new Blob([importScripts('${FRIED_CDN.sf}');], { type: 'application/javascript' });
+sf = new Worker(URL.createObjectURL(blob));
+sf.onmessage = e => {
+if (typeof e.data !== 'string') return;
+if (e.data.includes('score cp')) {
+const cp = parseInt(e.data.split('score cp ')[1]);
+document.getElementById('evFill').style.height = Math.max(5, Math.min(95, 50 - cp / 15)) + '%';
+}
+if (e.data.startsWith('bestmove') && tab === 'play') {
+const m = e.data.split(' ')[1];
+if (m && m !== '(none)') {
+const mv = game.move({ from: m.slice(0,2), to: m.slice(2,4), promotion: m[4]||'q' });
+board.position(game.fen()); woodSound(game.in_check() ? 'check' : mv.captured ? 'cap' : 'move'); syncUI(mv);
+if (game.in_checkmate()) { say('Мат • Победа Stockfish'); showReview(); }
+else say('Ваш ход');
+}
+}
+};
+game = new Chess(); renderBar(); resetAll();
+}
+init();
