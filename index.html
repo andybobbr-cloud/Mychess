@@ -4,41 +4,159 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <style>
+    :root { --bg: #0f1115; --card: #181b20; --accent: #f59e0b; --text: #f3f4f6; --light: #ebecd0; --dark: #739552; }
+    body.theme-neon { --light: #1e293b; --dark: #0f172a; --accent: #06b6d4; }
+    body.theme-classic { --light: #f0d9b5; --dark: #b58863; --accent: #d97706; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 12px; }
+    header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .logo { font-size: 22px; font-weight: 900; background: linear-gradient(90deg, #f59e0b, #ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    select, button { background: var(--card); color: var(--text); border: 1px solid #2d323b; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+    button.primary { background: var(--accent); color: #000; border: none; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 420px; margin-bottom: 10px; }
+    .tab { text-align: center; padding: 8px; background: var(--card); border-radius: 8px; font-size: 13px; font-weight: 700; opacity: 0.7; cursor: pointer; }
+    .tab.active { opacity: 1; border-bottom: 2px solid var(--accent); color: var(--accent); }
+    .panel { width: 100%; max-width: 420px; background: var(--card); padding: 10px; border-radius: 10px; margin-bottom: 10px; display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+    #board-wrap { position: relative; width: 100%; max-width: 420px; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.7); touch-action: none; }
+    #board { width: 100%; }
+    .white-1e1d7 { background-color: var(--light) !important; }
+    .black-3c85d { background-color: var(--dark) !important; }
+    #status { margin: 10px 0; font-size: 15px; font-weight: 700; text-align: center; }
+    .fx-badge { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: #fff; z-index: 50; }
+    .fx-brilliant { background: #06b6d4; box-shadow: 0 0 12px #22d3ee; }
+    .fx-great { background: #10b981; }
+    .fx-blunder { background: #ef4444; }
+    .king-check { box-shadow: inset 0 0 22px #ef4444 !important; }
+    .king-mate img { transform: rotate(85deg) translate(6px, 8px); opacity: 0.7; transition: 0.5s; }
+  </style>
 </head>
 <body>
   <header>
     <div class="logo">FriedChess</div>
-    <select id="themeSel" onchange="setTheme(this.value)">
+    <select onchange="document.body.className=this.value">
       <option value="">Доска: Emerald</option>
       <option value="theme-classic">Доска: Classic</option>
       <option value="theme-neon">Доска: Cyber</option>
     </select>
   </header>
-
   <div class="tabs">
-    <div class="tab active" onclick="switchMode('bot', this)">Играть</div>
-    <div class="tab" onclick="switchMode('puzzle', this)">Тактика</div>
-    <div class="tab" onclick="switchMode('lesson', this)">Академия</div>
-    <div class="tab" onclick="switchMode('p2p', this)">Дуэль</div>
+    <div class="tab active" onclick="setMode('bot', this)">Играть</div>
+    <div class="tab" onclick="setMode('puzzle', this)">Тактика</div>
+    <div class="tab" onclick="setMode('lesson', this)">Академия</div>
   </div>
-
-  <div id="controls" class="panel"></div>
-
-  <div class="clocks" id="clockBar">
-    <div class="clock" id="bClock">03:00</div>
-    <div class="clock active" id="wClock">03:00</div>
-  </div>
-
+  <div id="ctrl" class="panel"></div>
   <div id="board-wrap"><div id="board"></div></div>
-  <div id="status">Инициализация Stockfish...</div>
-
+  <div id="status">Загрузка движка...</div>
   <div class="panel" style="justify-content:center">
-    <button class="primary" onclick="restartCurrent()">Новая партия</button>
-    <button onclick="undoAction()">Назад</button>
-    <button onclick="flipBoard()">Разворот</button>
+    <button class="primary" onclick="restart()">Новая партия</button>
+    <button onclick="undo()">Назад</button>
+    <button onclick="if(board)board.flip()">Разворот</button>
   </div>
+  <script>
+    const CDN = {
+      css: atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmNzcw=='),
+      jq:  atob('aHR0cHM6Ly9jb2RlLmpxdWVyeS5jb20vanF1ZXJ5LTMuNy4xLm1pbi5qcw=='),
+      cb:  atob('aHR0cHM6Ly91bnBrZy5jb20vQGNocmlzb2FrbWFuL2NoZXNzYm9hcmRqc0AxLjAuMC9kaXN0L2NoZXNzYm9hcmQtMS4wLjAubWluLmpz'),
+      ch:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw=='),
+      sf:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM='),
+      img: atob('aHR0cHM6Ly9jaGVzc2JvYXJkanMuY29tL2ltZy9jaGVzc3BpZWNlcy93aWtpcGVkaWEve3BpZWNlfS5wbmc=')
+    };
+    const PUZZLES = [
+      { fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', sol: 'h5f7', hint: 'Атака на f7 • Мат в 1 ход' },
+      { fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', sol: 'd1d8', hint: 'Мат по восьмой горизонтали' },
+      { fen: '4r1k1/pp3ppp/2p5/8/3N4/2P5/PP3PPP/6K1 b - - 0 1', sol: 'e8e1', hint: 'Линейный мат по первой линии' }
+    ];
+    const LESSONS = [
+      { title: 'Дебют • Штурм пункта f7', fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 2 3', sol: 'h5f7', text: 'Слон и ферзь атакуют f7. Нанесите удар!' },
+      { title: 'Тактика • Двойной удар', fen: '4k3/8/8/3N4/8/8/8/4K3 w - - 0 1', sol: 'd5c7', text: 'Сделайте шах конём с поля c7.' }
+    ];
 
-  <script src="app.js?v=2"></script>
+    let game, board, sf, mode = 'bot', depth = 6, pIdx = 0, lIdx = 0, rating = 1200;
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = CDN.css; document.head.appendChild(css);
+    const load = u => new Promise(r => { const s = document.createElement('script'); s.src = u; s.onload = r; document.body.appendChild(s); });
+    const say = t => document.getElementById('status').innerText = t;
+
+    function renderCtrl() {
+      const c = document.getElementById('ctrl');
+      if (mode === 'bot') c.innerHTML = `<select onchange="depth=+this.value"><option value="2">Stockfish • Новичок (800)</option><option value="6" selected>Stockfish • Любитель (1400)</option><option value="12">Stockfish • Мастер (2000)</option></select>`;
+      else if (mode === 'puzzle') c.innerHTML = `<span>Рейтинг: <b>${rating}</b></span><span>Задача №${pIdx + 1}</span>`;
+      else c.innerHTML = `<select onchange="lIdx=+this.value;restart()">${LESSONS.map((l, i) => `<option value="${i}" ${i===lIdx?'selected':''}>${l.title}</option>`).join('')}</select>`;
+    }
+
+    function badge(sq, type) {
+      document.querySelectorAll('.fx-badge').forEach(e => e.remove());
+      const el = document.querySelector(`.square-${sq}`); if (!el) return;
+      el.style.position = 'relative';
+      el.insertAdjacentHTML('beforeend', `<div class="fx-badge fx-${type}">${type==='brilliant'?'!!':type==='great'?'!':'??'}</div>`);
+    }
+
+    function kingFX() {
+      document.querySelectorAll('.king-check,.king-mate').forEach(e => e.classList.remove('king-check','king-mate'));
+      const b = game.board();
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++)
+        if (b[r][c]?.type === 'k' && b[r][c]?.color === game.turn()) {
+          const el = document.querySelector(`.square-${'abcdefgh'[c]+(8-r)}`);
+          if (game.in_checkmate()) el?.classList.add('king-mate');
+          else if (game.in_check()) el?.classList.add('king-check');
+        }
+    }
+
+    function setMode(m, el) { mode = m; document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); renderCtrl(); restart(); }
+
+    function restart() {
+      if (!game) return;
+      document.querySelectorAll('.fx-badge').forEach(e => e.remove());
+      if (mode === 'bot') { game.reset(); board.orientation('white'); board.start(); say('Ход белых • Ваша очередь'); }
+      else if (mode === 'puzzle') { const p = PUZZLES[pIdx % PUZZLES.length]; game.load(p.fen); board.orientation(game.turn()==='w'?'white':'black'); board.position(p.fen); say(p.hint); renderCtrl(); }
+      else { const l = LESSONS[lIdx]; game.load(l.fen); board.orientation('white'); board.position(l.fen); say(l.text); }
+      kingFX();
+    }
+
+    function undo() { if (mode === 'bot' && game) { game.undo(); game.undo(); board.position(game.fen()); kingFX(); say('Ход возвращён'); } }
+
+    async function init() {
+      await load(CDN.jq); await load(CDN.cb); await load(CDN.ch);
+      const blob = new Blob([`importScripts('${CDN.sf}');`], { type: 'application/javascript' });
+      sf = new Worker(URL.createObjectURL(blob));
+      sf.onmessage = e => {
+        if (typeof e.data === 'string' && e.data.startsWith('bestmove') && mode === 'bot') {
+          const m = e.data.split(' ')[1];
+          if (m && m !== '(none)') {
+            game.move({ from: m.slice(0,2), to: m.slice(2,4), promotion: m[4] || 'q' });
+            board.position(game.fen()); kingFX();
+            say(game.in_checkmate() ? 'Мат • Победа Stockfish' : 'Ход белых • Ваша очередь');
+          }
+        }
+      };
+      game = new Chess();
+      board = Chessboard('board', {
+        draggable: true, position: 'start', pieceTheme: CDN.img,
+        onDragStart: (s, p) => !game.game_over() && p.startsWith(game.turn()),
+        onDrop: (s, t) => {
+          const mv = game.move({ from: s, to: t, promotion: 'q' });
+          if (!mv) return 'snapback';
+          kingFX();
+          if (mode === 'puzzle') {
+            if (PUZZLES[pIdx % PUZZLES.length].sol === s + t) { badge(t, 'brilliant'); rating += 15; pIdx++; say('Верно (+15) • Нажмите «Новая партия»'); }
+            else { badge(t, 'blunder'); rating = Math.max(400, rating - 10); say('Неточно • Попробуйте снова'); setTimeout(() => { game.undo(); board.position(game.fen()); }, 400); }
+            renderCtrl(); return;
+          }
+          if (mode === 'lesson') {
+            if (LESSONS[lIdx].sol === s + t) { badge(t, 'brilliant'); say('Урок пройден!'); }
+            else { badge(t, 'blunder'); setTimeout(() => { game.undo(); board.position(game.fen()); }, 400); }
+            return;
+          }
+          if (game.in_checkmate()) { badge(t, 'brilliant'); say('Победа • Поставлен мат'); return; }
+          if (mv.captured || game.in_check()) badge(t, 'great');
+          say('Stockfish рассчитывает ответ...');
+          sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + depth);
+        },
+        onSnapEnd: () => board.position(game.fen())
+      });
+      renderCtrl(); say('Ход белых • Ваша очередь');
+    }
+    init();
+  </script>
 </body>
 </html>
