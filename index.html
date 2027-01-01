@@ -3,32 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FriedChess • Lichess Engine</title>
-  <link rel="stylesheet" href="cg.css?v=1">
+  <title>FriedChess</title>
+  <style>
+    :root { --bg: #161512; --card: #262421; --border: #383531; --accent: #81b64c; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: var(--bg); color: #e5e5e5; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 8px; }
+    .top, .pbar, .tape, .bar { width: 100%; max-width: 440px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; }
+    .logo { font-size: 20px; font-weight: 900; color: #fff; } .logo span { color: var(--accent); }
+    .pbar { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: var(--card); border-radius: 6px; margin: 4px 0; font-size: 13px; font-weight: 700; }
+    .arena { display: flex; width: 100%; max-width: 440px; gap: 6px; margin: 2px 0; }
+    .eval { width: 14px; background: #262421; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column-reverse; border: 1px solid var(--border); }
+    .eval-w { width: 100%; height: 50%; background: #fff; transition: height 0.35s; }
+    #cg-wrap { flex: 1; aspect-ratio: 1/1; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.6); }
+    .cg-wrap { width: 100%; height: 100%; }
+    .tape { background: var(--card); padding: 7px 10px; border-radius: 6px; margin-top: 6px; font-size: 12px; color: #b5b2ae; white-space: nowrap; overflow-x: auto; min-height: 30px; }
+    .bar { display: flex; gap: 6px; margin-top: 6px; }
+    .bar select, .bar button { flex: 1; background: var(--card); color: #e5e5e5; border: 1px solid var(--border); padding: 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .bar button.go { background: var(--accent); color: #161512; border: none; }
+  </style>
 </head>
 <body>
   <div class="top">
-    <div class="logo">FRIED<span>CHESS</span> <small style="font-size:11px;color:#888">PRO</small></div>
+    <div class="logo">FRIED<span>CHESS</span></div>
     <span id="evalTxt" style="font-family:monospace;font-weight:900;color:#81b64c">0.0</span>
   </div>
-
   <div class="pbar">
     <span id="oppName">Stockfish 1500</span>
     <span id="moveEval" style="font-size:11px;color:#9e9b97">Точность: —</span>
   </div>
-
   <div class="arena">
     <div class="eval"><div class="eval-w" id="evFill"></div></div>
     <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
   </div>
-
   <div class="pbar">
-    <span id="status">Ваш ход (премувы и стрелки активны)</span>
+    <span id="status">Загрузка движка Lichess...</span>
     <span id="accTxt" style="color:#81b64c">100%</span>
   </div>
-
   <div class="tape" id="tape">1. ...</div>
-
   <div class="bar">
     <select id="lvl" onchange="document.getElementById('oppName').innerText='Stockfish '+this.options[this.selectedIndex].text">
       <option value="3">1000</option><option value="7" selected>1500</option><option value="12">2100</option><option value="16">2600</option>
@@ -37,7 +49,72 @@
     <button onclick="cg.toggleOrientation()">Разворот</button>
     <button class="go" onclick="resetGame()">Новая</button>
   </div>
+  <script type="module">
+    const CDN = {
+      cgJs:  atob('aHR0cHM6Ly91bnBrZy5jb20vY2hlc3Nncm91bmRAOS4xLjEvZGlzdC9jaGVzc2dyb3VuZC5taW4uanM='),
+      cgCss: atob('aHR0cHM6Ly91bnBrZy5jb20vY2hlc3Nncm91bmRAOS4xLjEvYXNzZXRzL2NoZXNzZ3JvdW5kLmJhc2UuY3Nz'),
+      cgBrd: atob('aHR0cHM6Ly91bnBrZy5jb20vY2hlc3Nncm91bmRAOS4xLjEvYXNzZXRzL2NoZXNzZ3JvdW5kLmJyb3duLmNzcw=='),
+      cgPic: atob('aHR0cHM6Ly91bnBrZy5jb20vY2hlc3Nncm91bmRAOS4xLjEvYXNzZXRzL2NoZXNzZ3JvdW5kLmNidXJuZXR0LmNzcw=='),
+      chJs:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw=='),
+      sfJs:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM=')
+    };
+    [CDN.cgCss, CDN.cgBrd, CDN.cgPic].forEach(h => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); });
+    const loadScript = s => new Promise(r => { const e = document.createElement('script'); e.src = s; e.onload = r; document.body.appendChild(e); });
+    let game, cg, sf, lastCp = 0, accList = [];
+    const say = t => document.getElementById('status').innerText = t;
 
-  <script type="module" src="cg_engine.js?v=1"></script>
+    function getDests() {
+      const d = new Map();
+      game.SQUARES.forEach(s => { const m = game.moves({ square: s, verbose: true }); if (m.length) d.set(s, m.map(x => x.to)); });
+      return d;
+    }
+
+    function sync(lastMove) {
+      cg.set({ fen: game.fen(), turnColor: game.turn()==='w'?'white':'black', check: game.in_check(), lastMove, movable: { color: 'white', dests: game.game_over()?new Map():getDests() } });
+      const h = game.history();
+      document.getElementById('tape').innerText = h.length ? h.map((m, i) => (i%2===0 ? `${i/2+1}. ` : '') + m).join(' ') : '1. ...';
+    }
+
+    function evalMove(cp) {
+      const diff = lastCp - cp; lastCp = cp;
+      let lbl = 'Отличный ход', sc = 100;
+      if (diff > 200) { lbl = 'Зевок (??)'; sc = 20; } else if (diff > 90) { lbl = 'Ошибка (?)'; sc = 50; } else if (diff > 40) { lbl = 'Неточность (?!)'; sc = 75; }
+      accList.push(sc);
+      document.getElementById('moveEval').innerText = lbl;
+      document.getElementById('accTxt').innerText = Math.round(accList.reduce((a,b)=>a+b,0)/accList.length) + '%';
+    }
+
+    window.resetGame = () => { game.reset(); lastCp = 0; accList = []; document.getElementById('evFill').style.height = '50%'; document.getElementById('evalTxt').innerText = '0.0'; document.getElementById('moveEval').innerText = 'Точность: —'; document.getElementById('accTxt').innerText = '100%'; sync(undefined); say('Ваш ход (премувы и стрелки активны)'); };
+    window.undoMove = () => { game.undo(); game.undo(); sync(undefined); say('Ход возвращён'); };
+
+    async function boot() {
+      const [{ Chessground }] = await Promise.all([import(CDN.cgJs), loadScript(CDN.chJs)]);
+      game = new Chess();
+      const blob = new Blob([`importScripts('${CDN.sfJs}');`], { type: 'application/javascript' });
+      sf = new Worker(URL.createObjectURL(blob));
+      sf.onmessage = e => {
+        if (typeof e.data !== 'string') return;
+        if (e.data.includes('score cp')) {
+          const raw = parseInt(e.data.split('score cp ')[1]), wCp = game.turn()==='w' ? raw : -raw;
+          document.getElementById('evalTxt').innerText = (wCp>=0?'+':'') + (wCp/100).toFixed(1);
+          document.getElementById('evFill').style.height = Math.max(5, Math.min(95, 50 + wCp/15)) + '%';
+          if (game.turn() === 'b') evalMove(wCp);
+        }
+        if (e.data.startsWith('bestmove')) {
+          const m = e.data.split(' ')[1];
+          if (m && m !== '(none)') { game.move({ from: m.slice(0,2), to: m.slice(2,4), promotion: m[4]||'q' }); sync([m.slice(0,2), m.slice(2,4)]); say(game.in_checkmate() ? 'Мат • Победа Stockfish' : 'Ваш ход'); cg.playPremove(); }
+        }
+      };
+      cg = Chessground(document.getElementById('board'), {
+        fen: game.fen(), movable: { free: false, color: 'white', dests: getDests(), events: { after: (o, d) => {
+          if (!game.move({ from: o, to: d, promotion: 'q' })) return;
+          sync([o, d]); if (game.in_checkmate()) { say('Победа • Поставлен мат!'); return; }
+          say('Stockfish анализирует...'); sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + document.getElementById('lvl').value);
+        }}}, premovable: { enabled: true }, drawable: { enabled: true }
+      });
+      window.cg = cg; say('Ваш ход (премувы и стрелки активны)');
+    }
+    boot();
+  </script>
 </body>
 </html>
