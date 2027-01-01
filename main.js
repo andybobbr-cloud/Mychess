@@ -1,3 +1,8 @@
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('copy', e => e.preventDefault());
+window.addEventListener('blur', () => document.body.classList.add('privacy-blur'));
+window.addEventListener('focus', () => document.body.classList.remove('privacy-blur'));
+
 const CHESS_CDN = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw==');
 const SF_CDN    = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM=');
 const SVG_BASE  = atob('aHR0cHM6Ly91cGxvYWQud2lraW1lZGlhLm9yZy93aWtpcGVkaWEvY29tbW9ucy8=');
@@ -5,7 +10,7 @@ const P_IMG = { wK:'4/42/Chess_klt45.svg', wQ:'1/15/Chess_qlt45.svg', wR:'7/72/C
 const THEMES = { brown: Array.of('#f0d9b5','#b58863'), blue: Array.of('#dee3e6','#8ca2ad'), green: Array.of('#ebecd0','#779556'), pro: Array.of('#334155','#0f172a') };
 
 const TIMES = Array.of(
-  { id:'0.25+0', name:'⚡ Ультрапуля 15с', sec:15, inc:0 }, { id:'1+0', name:'🚀 Пуля 1+0', sec:60, inc:0 },
+  { id:'0.25+0', name:'⚡ Пуля 15с', sec:15, inc:0 }, { id:'1+0', name:'🚀 Пуля 1+0', sec:60, inc:0 },
   { id:'1+1', name:'🚀 Пуля 1+1', sec:60, inc:1 }, { id:'2+1', name:'🚀 Пуля 2+1', sec:120, inc:1 },
   { id:'3+0', name:'🔥 Блиц 3+0', sec:180, inc:0 }, { id:'3+2', name:'🔥 Блиц 3+2', sec:180, inc:2 },
   { id:'5+0', name:'🔥 Блиц 5+0', sec:300, inc:0 }, { id:'5+3', name:'🔥 Блиц 5+3', sec:300, inc:3 },
@@ -27,7 +32,6 @@ const VARIANTS = Array.of(
   { id:'anti', name:'11. Поддавки (Анти)', desc:'Отдай все фигуры быстрее соперника', fen:'start' },
   { id:'local', name:'12. На двоих', desc:'Классика за одним экраном', fen:'start' }
 );
-
 let game = null, sf = null, mode = 'classic', myCol = 'white', flipped = false, selSq = null, lastMv = null;
 let bot = BOTS.at(0), activeCourse = 0, boardTheme = 'brown', goldPcs = false, curTime = TIMES.at(4), wSec = 180, bSec = 180, checksW = 0, checksB = 0;
 
@@ -43,6 +47,7 @@ window.pickCustomElo = () => { const e = Math.max(100, Math.min(3000, parseInt(d
 window.startCourse = i => { activeCourse = i; goTab('play'); launchGame('course'); };
 window.openEditor = () => { if (!USER.pro) { openM('proM'); return; } goTab('play'); launchGame('editor'); };
 window.backToModes = () => { document.getElementById('playMenu').style.display = 'flex'; document.getElementById('arenaBox').style.display = 'none'; };
+
 function renderBoard() {
   const el = document.getElementById('board'); if (!el) return;
   el.innerHTML = '';
@@ -90,6 +95,7 @@ function handleVariantRules(mv) {
   if (mode === 'racing' && 'a8,b8,c8,d8,e8,f8,g8,h8'.split(',').some(s => game.get(s)?.type === 'k')) { document.getElementById('status').innerText = 'ГОНКА КОРОЛЕЙ • ФИНИШ!'; return true; }
   return false;
 }
+
 function onSqClick(sq) {
   if (!game) return;
   if (mode === 'editor') { const c = game.get(sq); if (!c) game.put({ type: 'q', color: 'w' }, sq); else if (c.color === 'w') game.put({ type: c.type, color: 'b' }, sq); else game.remove(sq); renderBoard(); return; }
@@ -132,11 +138,7 @@ window.launchGame = async m => {
   if (!game) {
     await loadScript(CHESS_CDN);
     if (window.Chess) game = new Chess();
-    try {
-      const blob = new Blob([`importScripts('${SF_CDN}');`], { type: 'application/javascript' });
-      sf = new Worker(URL.createObjectURL(blob));
-      sf.onmessage = e => { if (typeof e.data === 'string' && e.data.startsWith('bestmove')) { const mv = e.data.split(' ').at(1); if (mv && mv !== '(none)' && game) { lastMv = game.move({ from: mv.slice(0, 2), to: mv.slice(2, 4), promotion: 'q' }); bSec += curTime.inc; renderBoard(); document.getElementById('status').innerText = game.in_checkmate() ? t('mate') : t('turn'); } } };
-    } catch (e) {}
+    try { const blob = new Blob([`importScripts('${SF_CDN}');`], { type: 'application/javascript' }); sf = new Worker(URL.createObjectURL(blob)); sf.onmessage = e => { if (typeof e.data === 'string' && e.data.startsWith('bestmove')) { const mv = e.data.split(' ').at(1); if (mv && mv !== '(none)' && game) { lastMv = game.move({ from: mv.slice(0, 2), to: mv.slice(2, 4), promotion: 'q' }); bSec += curTime.inc; renderBoard(); document.getElementById('status').innerText = game.in_checkmate() ? t('mate') : t('turn'); } } }; } catch (e) {}
   }
   resetMatch();
 };
@@ -177,5 +179,4 @@ if (pMenu) {
 }
 LANGS.forEach(p => document.getElementById('lSel')?.insertAdjacentHTML('beforeend', `<option value="${p.at(0)}">${p.at(1)}</option>`));
 BOTS.forEach((b, i) => document.getElementById('botList')?.insertAdjacentHTML('beforeend', `<div class="card" onclick="pickBot(${i})"><b>${b.name} (${b.elo})</b><span>${b.desc}</span></div>`));
-if (window.renderCourses) renderCourses(); if (window.saveUser) saveUser(); if (window.renderProf) renderProf(); if (window.applyTierStyles) applyTierStyles();
-
+if (window.renderCourses) renderCourses(); if (window.saveUser) saveUser(); if (window.renderProf) renderProf();
