@@ -4,76 +4,235 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="pro_ui.css?v=7">
+  <link rel="stylesheet" href="style.css?v=1">
 </head>
 <body>
   <div class="wrap">
     <div class="top">
-      <div class="logo" onclick="goHome()">FRIED<span>CHESS</span></div>
-      <div style="display:flex;gap:6px">
-        <button class="icon-btn" id="homeBtn" style="display:none" onclick="goHome()">Меню</button>
-        <button class="icon-btn" onclick="openModal('setModal')">Настройки</button>
+      <div class="logo" onclick="goHome()">FRIED<span>CHESS</span> <span class="pro-tag">PRO</span></div>
+      <div style="display:flex;gap:5px">
+        <button class="icon-btn" id="homeBtn" style="display:none" onclick="goHome()" data-t="menu">Меню</button>
+        <button class="icon-btn pro-btn" onclick="openModal('proModal')" data-t="pro">PRO $2</button>
+        <button class="icon-btn" onclick="openModal('setModal')" data-t="set">Настройки</button>
       </div>
     </div>
 
+    <!-- ГЛАВНОЕ МЕНЮ -->
     <div id="homeScreen">
-      <div class="hero">
-        <h2>Выберите режим игры</h2>
-        <p>Классика, варианты шахмат или онлайн-дуэль с другом</p>
+      <div class="hero" onclick="openModal('profModal')" style="cursor:pointer">
+        <div>
+          <b id="profTitle" style="font-size:15px">Профиль игрока</b>
+          <div id="profStats" style="font-size:11px;color:#94a3b8;margin-top:2px">Игрок • Эло: 800</div>
+        </div>
+        <span style="font-size:11px;color:var(--accent);font-weight:700" data-t="prof">Профиль ›</span>
       </div>
+
       <div class="grid-modes">
-        <div class="mode-card" onclick="startMode('classic')"><b>Классика</b><span>Против бота от 250 Эло</span></div>
-        <div class="mode-card" onclick="startMode('960')"><b>Шахматы 960</b><span>Случайная расстановка Фишера</span></div>
-        <div class="mode-card" onclick="startMode('koth')"><b>Царь горы</b><span>Доведи короля до центра</span></div>
-        <div class="mode-card" onclick="startMode('local')"><b>На двоих</b><span>Игра за одним экраном</span></div>
+        <div class="mode-card" onclick="openModal('botModal')"><b data-t="mCl">Классика</b><span data-t="elo">Боты и выбор Эло</span></div>
+        <div class="mode-card" onclick="startMode('960')"><b data-t="m960">Шахматы 960</b><span>Случайная позиция</span></div>
+        <div class="mode-card" onclick="startMode('koth')"><b data-t="mKoth">Царь горы</b><span>Король в центр</span></div>
+        <div class="mode-card" onclick="startMode('local')"><b data-t="mLoc">На двоих</b><span>За одним экраном</span></div>
+        <div class="mode-card" onclick="openModal('opModal')"><b data-t="mOp">Дебюты (50+)</b><span>Гамбиты и теория</span></div>
+        <div class="mode-card" style="border-color:var(--gold)" onclick="openEditor()"><b data-t="mEd">Редактор (PRO)</b><span>Своя расстановка</span></div>
       </div>
+
       <div class="mode-card" style="border-color:var(--accent)" onclick="openModal('p2pModal')">
-        <b>Мультиплеер по сети (P2P)</b>
-        <span>Создать комнату и сыграть с другом по коду</span>
+        <b data-t="mNet">Онлайн / Bluetooth</b>
+        <span>Игра с другом по коду или BLE</span>
       </div>
     </div>
 
+    <!-- ИГРОВАЯ АРЕНА -->
     <div id="gameScreen">
-      <div class="pbar">
-        <div class="p-info"><div class="av" id="oppAv">SF</div><div><div class="p-name" id="oppName">Stockfish 250</div><div class="p-sub" id="bAdv">Оценка: 0.0</div></div></div>
+      <div class="pbar" onclick="openModal('oppModal')" style="cursor:pointer">
+        <div class="p-info"><div class="av" id="oppAv">SF</div><div><div class="p-name" id="oppName">Тимми (250)</div><div class="p-sub" id="bAdv">0.0</div></div></div>
         <div class="clk" id="bClk">03:00</div>
       </div>
       <div class="arena">
         <div class="eval"><div class="eval-w" id="evFill"></div></div>
         <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
       </div>
-      <div class="pbar">
-        <div class="p-info"><div class="av">ВЫ</div><div><div class="p-name" id="status">Ваш ход</div><div class="p-sub" id="wAdv">Режим: Классика</div></div></div>
+      <div class="pbar" onclick="openModal('profModal')" style="cursor:pointer">
+        <div class="p-info"><div class="av" id="userAv">ВЫ</div><div><div class="p-name" id="status">Ваш ход</div><div class="p-sub" id="wAdv">Классика</div></div></div>
         <div class="clk on" id="wClk">03:00</div>
       </div>
       <div class="tape" id="tape">1. ...</div>
       <div class="bar">
-        <button onclick="undoMove()">Назад</button>
-        <button onclick="cg.toggleOrientation()">Разворот</button>
-        <button class="go" onclick="restartMode()">Заново</button>
+        <button onclick="undoMove()" data-t="undo">Назад</button>
+        <button onclick="cg.toggleOrientation()" data-t="flip">Разворот</button>
+        <button class="go" onclick="restartMode()" data-t="restart">Заново</button>
+      </div>
+    </div>
+
+    <!-- РЕДАКТОР ДОСКИ (PRO) -->
+    <div id="editorScreen">
+      <div class="pbar"><b>Редактор позиции (PRO)</b><select id="edTurn"><option value="w">Ход белых</option><option value="b">Ход чёрных</option></select></div>
+      <div id="ed-wrap" style="width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden"><div id="edBoard" class="cg-wrap"></div></div>
+      <div class="bar">
+        <button onclick="edClear()">Очистить</button>
+        <button onclick="edStart()">Начальная</button>
+        <button class="go" onclick="playFromEditor()">Играть с позиции</button>
       </div>
     </div>
   </div>
 
+  <!-- МОДАЛКА: ВЫБОР БОТА И ТОЧНОГО ЭЛО -->
+  <div class="modal" id="botModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row"><b>Выбор соперника</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div id="botList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row" style="margin-top:4px"><span>Точное Эло (100–3000):</span><input type="number" id="customElo" value="250" min="100" max="3000" style="width:85px"></div>
+      <button class="icon-btn" style="background:var(--accent);color:#000" onclick="startCustomBot()">Играть с этим Эло</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ПРОФИЛЬ ИГРОКА И СОПЕРНИКА -->
+  <div class="modal" id="profModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row"><b>Ваш профиль</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div class="row"><span>Никнейм</span><input id="nickInput" onchange="USER.name=this.value;saveUser()"></div>
+      <div id="profFull" style="font-size:12px;color:#94a3b8;line-height:1.5"></div>
+    </div>
+  </div>
+  <div class="modal" id="oppModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row"><b>Профиль соперника</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div id="oppFull" style="font-size:13px;color:#e2e8f0;line-height:1.5"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: FRIEDCHESS PRO ($2/мес) -->
+  <div class="modal" id="proModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet" style="border-color:var(--gold)">
+      <div class="row"><b style="color:#fbbf24;font-size:16px">FriedChess PRO • $2 / мес</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <p style="font-size:12px;color:#cbd5e1;line-height:1.4">• Золотой бейдж PRO в профиле<br>• Эксклюзивная доска Obsidian и золотые фигуры<br>• Полный доступ к Редактору позиций</p>
+      <input id="promoInput" placeholder="Промокод (для теста: FRIED2027)">
+      <button class="icon-btn" style="background:var(--gold);color:#000" onclick="tryPro()">Активировать PRO</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ДЕБЮТЫ И ГАМБИТЫ -->
+  <div class="modal" id="opModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row"><b>Дебюты и гамбиты</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div id="opList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: НАСТРОЙКИ -->
   <div class="modal" id="setModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
-      <div class="row"><b style="font-size:16px">Настройки FriedChess</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div class="row"><span>Сила бота</span><select id="lvl" onchange="updateBotName()"><option value="250" selected>Новичок (250)</option><option value="600">Любитель (600)</option><option value="1100">Клубный (1100)</option><option value="1700">Мастер (1700)</option><option value="2400">Гроссмейстер (2400)</option></select></div>
-      <div class="row"><span>Время</span><select id="tCtrl" onchange="restartMode()"><option value="60">Bullet 1+0</option><option value="180" selected>Blitz 3+0</option><option value="600">Rapid 10+0</option></select></div>
-      <div class="row"><span>Тема доски</span><select id="brdTheme" onchange="setBoardTheme(this.value)"><option value="brown">Classic Wood</option><option value="blue">Tournament Blue</option><option value="green">Emerald</option><option value="ic">Slate Dark</option></select></div>
+      <div class="row"><b data-t="set">Настройки</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div class="row"><span data-t="langLbl">Язык (37)</span><select id="langSel" onchange="applyLang(this.value)"></select></div>
+      <div class="row"><span>Ваш цвет</span><select id="sideSel" onchange="restartMode()"><option value="white">Белые</option><option value="black">Чёрные</option><option value="rnd">Случайно</option></select></div>
+      <div class="row"><span>Тема доски</span><select id="brdTheme" onchange="setBoardTheme(this.value)"><option value="brown">Classic Wood</option><option value="blue">Tournament Blue</option><option value="green">Emerald</option><option value="ic">Slate Dark</option><option value="pro">Obsidian Gold (PRO)</option></select></div>
+      <div class="row"><span>Золотые фигуры (PRO)</span><input type="checkbox" id="proPieces" onchange="toggleProPieces(this.checked)"></div>
+      <div class="row"><span>Время</span><select id="tCtrl" onchange="restartMode()"><option value="60">1+0 Bullet</option><option value="180" selected>3+0 Blitz</option><option value="600">10+0 Rapid</option></select></div>
       <div class="row"><span>Звук</span><input type="checkbox" id="sfxToggle" checked></div>
     </div>
   </div>
 
+  <!-- МОДАЛКА: МУЛЬТИПЛЕЕР -->
   <div class="modal" id="p2pModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
-      <div class="row"><b style="font-size:16px">Мультиплеер (P2P)</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div class="row"><b data-t="mNet">Онлайн / Bluetooth</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <button class="icon-btn" style="background:#2563eb" onclick="connectBT()">Bluetooth-дуэль (BLE)</button>
+      <div id="btStat" style="font-size:11px;color:#94a3b8;text-align:center">Chrome Android</div>
       <button class="icon-btn" style="background:var(--accent);color:#000" onclick="hostP2P()">Создать код комнаты</button>
-      <div id="myPeerId" style="font-size:12px;color:#94a3b8;text-align:center">Нажмите выше, чтобы получить ID</div>
-      <div class="row"><input id="joinInput" placeholder="Код комнаты друга" style="flex:1;margin-right:6px"><button class="icon-btn" onclick="joinP2P()">Войти</button></div>
+      <div id="myPeerId" style="font-size:12px;color:#94a3b8;text-align:center">—</div>
+      <div class="row"><input id="joinInput" placeholder="Код друга" style="flex:1"><button class="icon-btn" onclick="joinP2P()">Войти</button></div>
     </div>
   </div>
 
-  <script type="module" src="pro_app.js?v=7"></script>
+  <script src="lang.js?v=1"></script>
+  <script src="data.js?v=1"></script>
+  <script type="module" src="app.js?v=1"></script>
 </body>
 </html>
+  const botTurn = (game.turn() === 'w' && myColor === 'black') || (game.turn() === 'b' && myColor === 'white');
+  if (botTurn && curMode !== 'local' && curMode !== 'p2p' && curMode !== 'bt') setTimeout(makeBotMove, 350);
+};
+
+window.undoMove = () => { if (curMode !== 'p2p' && curMode !== 'bt') { document.querySelectorAll('.mate-tag').forEach(e => e.remove()); game.undo(); if (curMode !== 'local') game.undo(); sync(undefined); say(t('turn')); } };
+
+window.connectBT = async () => {
+  const st = document.getElementById('btStat');
+  if (!navigator.bluetooth) { st.innerText = 'Bluetooth недоступен в этом браузере'; return; }
+  try {
+    st.innerText = 'Поиск...';
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb'] });
+    const srv = await dev.gatt.connect();
+    const svc = await srv.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
+    btChar = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
+    await btChar.startNotifications();
+    btChar.addEventListener('characteristicvaluechanged', e => applyMove(new TextDecoder().decode(e.target.value)));
+    myColor = 'white'; startMode('bt'); closeModals();
+  } catch (err) { st.innerText = 'Отменено или нет BLE'; }
+};
+
+window.hostP2P = () => {
+  peer = new Peer();
+  peer.on('open', id => { document.getElementById('myPeerId').innerText = 'ID: ' + id; myColor = 'white'; startMode('p2p'); say('...'); });
+  peer.on('connection', c => { conn = c; bindP2P(); closeModals(); say(t('turn')); });
+};
+window.joinP2P = () => {
+  const id = document.getElementById('joinInput').value.trim(); if (!id) return;
+  peer = new Peer();
+  peer.on('open', () => { conn = peer.connect(id); myColor = 'black'; startMode('p2p'); bindP2P(); closeModals(); say('OK'); });
+};
+function bindP2P() { conn.on('data', uci => applyMove(uci)); }
+
+setInterval(() => {
+  if (!game || game.game_over() || document.getElementById('gameScreen').style.display !== 'flex') return;
+  if (game.turn() === 'w') wT = Math.max(0, wT - 1); else bT = Math.max(0, bT - 1);
+  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  document.getElementById('wClk').innerText = fmt(wT); document.getElementById('bClk').innerText = fmt(bT);
+}, 1000);
+
+async function boot() {
+  const lSel = document.getElementById('langSel');
+  LANG_LIST.forEach(pair => lSel.insertAdjacentHTML('beforeend', `<option value="${pair.at(0)}">${pair.at(1)}</option>`));
+  const bList = document.getElementById('botList');
+  BOTS.forEach((b, i) => bList.insertAdjacentHTML('beforeend', `<div class="mode-card" onclick="selectBot(${i})"><b>${b.name} • ${b.elo} Эло</b><span>${b.style}</span></div>`));
+  const oList = document.getElementById('opList');
+  OPENINGS.forEach((o, i) => oList.insertAdjacentHTML('beforeend', `<div class="mode-card" onclick="startOpening(${i})"><b>${o.eco} • ${o.name}</b><span>${o.moves}</span></div>`));
+  saveUser();
+
+  const [{ Chessground }] = await Promise.all([import(CDN.cgJs), load(CDN.chJs), load(CDN.prJs)]);
+  game = new Chess();
+  const blob = new Blob([`importScripts('${CDN.sfJs}');`], { type: 'application/javascript' });
+  sf = new Worker(URL.createObjectURL(blob));
+  sf.onmessage = e => {
+    if (typeof e.data !== 'string') return;
+    if (e.data.includes('score cp')) {
+      const raw = parseInt(e.data.split('score cp ').at(1)), wCp = game.turn() === 'w' ? raw : -raw;
+      document.getElementById('bAdv').innerText = (wCp >= 0 ? '+' : '') + (wCp / 100).toFixed(1);
+      document.getElementById('evFill').style.height = Math.max(5, Math.min(95, 50 + wCp / 15)) + '%';
+    }
+    if (e.data.startsWith('bestmove') && curMode !== 'p2p' && curMode !== 'local' && curMode !== 'bt') {
+      const m = e.data.split(' ').at(1); if (m && m !== '(none)') applyMove(m);
+    }
+  };
+
+  cg = Chessground(document.getElementById('board'), {
+    fen: game.fen(),
+    animation: { enabled: true, duration: 260 },
+    movable: { free: false, color: 'white', dests: dests(), events: { after: (o, d) => {
+      const mv = game.move({ from: o, to: d, promotion: 'q' }); if (!mv) return;
+      sync([o, d]);
+      if (checkKothWin() || game.in_checkmate()) {
+        tone('mate'); say(t('mate'));
+        if (curMode === 'classic') { USER.wins++; USER.elo += 12; saveUser(); }
+        return;
+      }
+      tone(mv.captured ? 'cap' : 'move');
+      if (curMode === 'local') { say(t('turn')); return; }
+      if (curMode === 'p2p' && conn) { conn.send(o + d); say(t('think')); return; }
+      if (curMode === 'bt' && btChar) { btChar.writeValue(new TextEncoder().encode(o + d)); say(t('think')); return; }
+      say(t('think')); setTimeout(makeBotMove, 300);
+    }}},
+    premovable: { enabled: true }, drawable: { enabled: true }
+  });
+  window.cg = cg;
+}
+boot();
