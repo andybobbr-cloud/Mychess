@@ -63,7 +63,7 @@ function renderBoard() {
         img.src = SVG_BASE + (k === 'wK' ? P_IMG.wK : k === 'wQ' ? P_IMG.wQ : k === 'wR' ? P_IMG.wR : k === 'wB' ? P_IMG.wB : k === 'wN' ? P_IMG.wN : k === 'wP' ? P_IMG.wP : k === 'bK' ? P_IMG.bK : k === 'bQ' ? P_IMG.bQ : k === 'bR' ? P_IMG.bR : k === 'bB' ? P_IMG.bB : k === 'bN' ? P_IMG.bN : P_IMG.bP);
         img.onerror = function() { this.remove(); cell.innerHTML += `<span style="font-size:32px;color:${p.color === 'w' ? '#fff' : '#000'}">${k === 'wK' ? '♔' : k === 'wQ' ? '♕' : k === 'wR' ? '♖' : k === 'wB' ? '♗' : k === 'wN' ? '♘' : k === 'wP' ? '♙' : k === 'bK' ? '♚' : k === 'bQ' ? '♛' : k === 'bR' ? '♜' : k === 'bB' ? '♝' : k === 'bN' ? '♞' : '♟'}</span>`; };
         if (goldPcs && p.color === 'w') img.style.filter = 'sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15)';
-        if (game.in_checkmate() && p.type === 'k' && p.color === game.turn()) { img.style.transform = 'rotate(90deg)'; cell.style.background = '#991b1b'; }
+        if (game && game.in_checkmate() && p.type === 'k' && p.color === game.turn()) { img.style.transform = 'rotate(90deg)'; cell.style.background = '#991b1b'; }
         cell.appendChild(img);
       }
       if (moves.includes(sq)) { const d = document.createElement('div'); d.className = p ? 'cap-ring' : 'dot'; cell.appendChild(d); }
@@ -90,91 +90,3 @@ function handleVariantRules(mv) {
   if (mode === 'racing' && 'a8,b8,c8,d8,e8,f8,g8,h8'.split(',').some(s => game.get(s)?.type === 'k')) { document.getElementById('status').innerText = 'ГОНКА КОРОЛЕЙ • ФИНИШ!'; return true; }
   return false;
 }
-
-function onSqClick(sq) {
-  if (!game) return;
-  if (mode === 'editor') { const c = game.get(sq); if (!c) game.put({ type: 'q', color: 'w' }, sq); else if (c.color === 'w') game.put({ type: c.type, color: 'b' }, sq); else game.remove(sq); renderBoard(); return; }
-  if (game.game_over()) return;
-  if (selSq) {
-    const mv = game.move({ from: selSq, to: sq, promotion: 'q' }); selSq = null;
-    if (mv) {
-      if (mv.color === 'w') wSec += curTime.inc; else bSec += curTime.inc;
-      lastMv = mv; const vWin = handleVariantRules(mv); renderBoard();
-      if (vWin) return;
-      if (mode === 'course') {
-        const c = COURSES.at(activeCourse);
-        if (c.sol === mv.from + mv.to) { document.getElementById('status').innerText = t('solved'); if (!USER.done.includes(activeCourse)) { USER.done.push(activeCourse); saveUser(); renderCourses(); } }
-        else { document.getElementById('status').innerText = 'Попробуйте другой ход!'; setTimeout(() => { game.undo(); lastMv = null; renderBoard(); }, 450); }
-        return;
-      }
-      if (game.in_checkmate()) { document.getElementById('status').innerText = t('mate'); USER.wins++; USER.elo += 12; saveUser(); return; }
-      if (mode === 'local') return;
-      document.getElementById('status').innerText = t('think'); setTimeout(botTurn, 300); return;
-    }
-  }
-  const p = game.get(sq); if (p && p.color === game.turn()) selSq = sq;
-  renderBoard();
-}
-
-function botTurn() {
-  if (!game || game.game_over()) return;
-  const ms = game.moves({ verbose: true }); if (!ms.length) return;
-  if (Math.random() < bot.blunder || !sf || mode !== 'classic') { const r = ms.at(Math.floor(Math.random() * ms.length)); game.move(r); bSec += curTime.inc; lastMv = r; handleVariantRules(r); renderBoard(); document.getElementById('status').innerText = t('turn'); return; }
-  sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + bot.depth);
-}
-
-function loadScript(u) { return new Promise(r => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = r; document.body.appendChild(s); }); }
-
-window.launchGame = async m => {
-  mode = m; document.getElementById('playMenu').style.display = 'none'; document.getElementById('arenaBox').style.display = 'flex';
-  document.getElementById('oppName').innerText = m === 'local' ? 'Игрок 2' : m === 'editor' ? 'Редактор PRO' : `${bot.name} (${bot.elo})`;
-  document.getElementById('modeSub').innerText = `${m.toUpperCase()} • ${curTime.name}`;
-  if (!game) {
-    await loadScript(CHESS_CDN);
-    if (window.Chess) game = new Chess();
-    try {
-      const blob = new Blob([`importScripts('${SF_CDN}');`], { type: 'application/javascript' });
-      sf = new Worker(URL.createObjectURL(blob));
-      sf.onmessage = e => { if (typeof e.data === 'string' && e.data.startsWith('bestmove')) { const mv = e.data.split(' ').at(1); if (mv && mv !== '(none)' && game) { lastMv = game.move({ from: mv.slice(0, 2), to: mv.slice(2, 4), promotion: 'q' }); bSec += curTime.inc; renderBoard(); document.getElementById('status').innerText = game.in_checkmate() ? t('mate') : t('turn'); } } };
-    } catch (e) {}
-  }
-  resetMatch();
-};
-
-window.resetMatch = () => {
-  if (!game) { renderBoard(); return; }
-  selSq = null; lastMv = null; checksW = 0; checksB = 0;
-  if (mode === 'course') { const c = COURSES.at(activeCourse); game.load(c.fen); document.getElementById('oppName').innerText = c.cat; document.getElementById('modeSub').innerText = c.title; document.getElementById('status').innerText = c.hint; flipped = game.turn() === 'b'; renderBoard(); return; }
-  const v = VARIANTS.find(x => x.id === mode);
-  if (v && v.fen !== 'start') game.load(v.fen); else game.reset();
-  wSec = mode === 'armageddon' ? 300 : curTime.sec; bSec = mode === 'armageddon' ? 240 : curTime.sec;
-  const fmt = s => curTime.id === 'inf' ? '∞' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  document.getElementById('wClk').innerText = fmt(wSec); document.getElementById('bClk').innerText = fmt(bSec);
-  const s = document.getElementById('sSel').value; myCol = s === 'rnd' ? (Math.random() < 0.5 ? 'white' : 'black') : s;
-  flipped = myCol === 'black'; renderBoard(); document.getElementById('status').innerText = t('turn');
-  if (((game.turn() === 'w' && myCol === 'black') || (game.turn() === 'b' && myCol === 'white')) && mode !== 'local' && mode !== 'editor') setTimeout(botTurn, 350);
-};
-
-window.undoMv = () => { if (game) { game.undo(); if (mode !== 'local') game.undo(); selSq = null; lastMv = null; renderBoard(); } };
-
-setInterval(() => {
-  if (!game || game.game_over() || document.getElementById('arenaBox').style.display !== 'flex' || curTime.id === 'inf' || mode === 'course' || mode === 'editor') return;
-  if (game.turn() === 'w') wSec = Math.max(0, wSec - 1); else bSec = Math.max(0, bSec - 1);
-  const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  document.getElementById('wClk').innerText = fmt(wSec); document.getElementById('bClk').innerText = fmt(bSec);
-  document.getElementById('wClk').classList.toggle('on', game.turn() === 'w'); document.getElementById('bClk').classList.toggle('on', game.turn() === 'b');
-  if (wSec === 0 || bSec === 0) document.getElementById('status').innerText = 'ВРЕМЯ ВЫШЛО!';
-}, 1000);
-
-const pMenu = document.getElementById('playMenu');
-if (pMenu) {
-  let timeBtns = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px">';
-  TIMES.forEach((tm, idx) => { timeBtns += `<button class="btn" style="padding:7px 4px;font-size:11px" onclick="curTime=TIMES.at(${idx});document.getElementById('curTimeLbl').innerText='${tm.name}'">${tm.name}</button>`; });
-  timeBtns += '</div>';
-  pMenu.innerHTML = `<div class="card" style="cursor:default"><b>⏱️ Контроль: <span id="curTimeLbl" style="color:var(--cyan)">🔥 Блиц 3+0</span></b>${timeBtns}</div><div class="card" onclick="openM('botM')"><b>⚙️ Выбрать бота / Точное Эло</b><span>Сейчас: Тимми (250 Эло)</span></div>`;
-  VARIANTS.forEach(v => pMenu.insertAdjacentHTML('beforeend', `<div class="card" onclick="launchGame('${v.id}')"><b>${v.name}</b><span>${v.desc}</span></div>`));
-  pMenu.insertAdjacentHTML('beforeend', '<div class="card" style="border-color:var(--accent)" onclick="openM(\'netM\')"><b>🌐 Онлайн / Bluetooth</b><span>Дуэль по коду или BLE</span></div>');
-}
-LANGS.forEach(p => document.getElementById('lSel')?.insertAdjacentHTML('beforeend', `<option value="${p.at(0)}">${p.at(1)}</option>`));
-BOTS.forEach((b, i) => document.getElementById('botList')?.insertAdjacentHTML('beforeend', <div class="card" onclick="pickBot(${i})"><b>${b.name} (${b.elo})</b><span>${b.desc}</span></div>));
-if (window.renderCourses) renderCourses(); if (window.saveUser) saveUser(); if (window.renderProf) renderProf();
