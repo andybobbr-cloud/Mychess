@@ -4,63 +4,76 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="pro_ui.css?v=3">
+  <link rel="stylesheet" href="pro_ui.css?v=6">
 </head>
 <body>
-  <div class="top">
-    <div class="logo">FRIED<span>CHESS</span></div>
-    <div style="display:flex;gap:6px">
-      <button class="icon-btn" onclick="openModal('p2pModal')">Дуэль</button>
-      <button class="icon-btn" onclick="openModal('setModal')">Настройки</button>
+  <div class="wrap">
+    <div class="top">
+      <div class="logo" onclick="goHome()">FRIED<span>CHESS</span></div>
+      <div style="display:flex;gap:6px">
+        <button class="icon-btn" id="homeBtn" style="display:none" onclick="goHome()">Меню</button>
+        <button class="icon-btn" onclick="openModal('setModal')">Настройки</button>
+      </div>
+    </div>
+
+    <div id="homeScreen">
+      <div class="hero">
+        <h2>Выберите режим игры</h2>
+        <p>Классика, варианты шахмат или онлайн-дуэль с другом</p>
+      </div>
+      <div class="grid-modes">
+        <div class="mode-card" onclick="startMode('classic')"><b>Классика</b><span>Против бота от 250 Эло</span></div>
+        <div class="mode-card" onclick="startMode('960')"><b>Шахматы 960</b><span>Случайная расстановка Фишера</span></div>
+        <div class="mode-card" onclick="startMode('koth')"><b>Царь горы</b><span>Доведи короля до центра</span></div>
+        <div class="mode-card" onclick="startMode('local')"><b>На двоих</b><span>Игра за одним экраном</span></div>
+      </div>
+      <div class="mode-card" style="border-color:var(--accent)" onclick="openModal('p2pModal')">
+        <b>Мультиплеер по сети (P2P)</b>
+        <span>Создать комнату и сыграть с другом по коду</span>
+      </div>
+    </div>
+
+    <div id="gameScreen">
+      <div class="pbar">
+        <div class="p-info"><div class="av" id="oppAv">SF</div><div><div class="p-name" id="oppName">Stockfish 250</div><div class="p-sub" id="bAdv">Оценка: 0.0</div></div></div>
+        <div class="clk" id="bClk">03:00</div>
+      </div>
+      <div class="arena">
+        <div class="eval"><div class="eval-w" id="evFill"></div></div>
+        <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
+      </div>
+      <div class="pbar">
+        <div class="p-info"><div class="av">ВЫ</div><div><div class="p-name" id="status">Ваш ход</div><div class="p-sub" id="wAdv">Режим: Классика</div></div></div>
+        <div class="clk on" id="wClk">03:00</div>
+      </div>
+      <div class="tape" id="tape">1. ...</div>
+      <div class="bar">
+        <button onclick="undoMove()">Назад</button>
+        <button onclick="cg.toggleOrientation()">Разворот</button>
+        <button class="go" onclick="restartMode()">Заново</button>
+      </div>
     </div>
   </div>
 
-  <div class="pbar">
-    <div class="p-info"><div class="av">SF</div><div><div class="p-name" id="oppName">Stockfish 1500</div><div class="p-sub" id="bAdv">Оценка: 0.0</div></div></div>
-    <div class="clk" id="bClk">03:00</div>
-  </div>
-
-  <div class="arena">
-    <div class="eval"><div class="eval-w" id="evFill"></div></div>
-    <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
-  </div>
-
-  <div class="pbar">
-    <div class="p-info"><div class="av">ВЫ</div><div><div class="p-name" id="status">Ваш ход</div><div class="p-sub" id="wAdv">Точность: 100%</div></div></div>
-    <div class="clk on" id="wClk">03:00</div>
-  </div>
-
-  <div class="tape" id="tape">1. ...</div>
-
-  <div class="bar">
-    <button onclick="undoMove()">Назад</button>
-    <button onclick="cg.toggleOrientation()">Разворот</button>
-    <button class="go" onclick="resetGame()">Новая партия</button>
-  </div>
-
-  <!-- Настройки -->
   <div class="modal" id="setModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b style="font-size:16px">Настройки FriedChess</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div class="row"><span>Уровень Stockfish</span><select id="lvl" onchange="updateBotName()"><option value="3">Новичок (1000)</option><option value="7" selected>Любитель (1500)</option><option value="12">Мастер (2100)</option><option value="16">Гроссмейстер</option></select></div>
-      <div class="row"><span>Контроль времени</span><select id="tCtrl" onchange="resetGame()"><option value="60">Bullet 1+0</option><option value="180" selected>Blitz 3+0</option><option value="600">Rapid 10+0</option></select></div>
+      <div class="row"><span>Сила бота</span><select id="lvl" onchange="updateBotName()"><option value="250" selected>Новичок (250)</option><option value="600">Любитель (600)</option><option value="1100">Клубный (1100)</option><option value="1700">Мастер (1700)</option><option value="2400">Гроссмейстер (2400)</option></select></div>
+      <div class="row"><span>Время</span><select id="tCtrl" onchange="restartMode()"><option value="60">Bullet 1+0</option><option value="180" selected>Blitz 3+0</option><option value="600">Rapid 10+0</option></select></div>
       <div class="row"><span>Тема доски</span><select id="brdTheme" onchange="setBoardTheme(this.value)"><option value="brown">Classic Wood</option><option value="blue">Tournament Blue</option><option value="green">Emerald</option><option value="ic">Slate Dark</option></select></div>
-      <div class="row"><span>Звук фигур</span><input type="checkbox" id="sfxToggle" checked></div>
+      <div class="row"><span>Звук</span><input type="checkbox" id="sfxToggle" checked></div>
     </div>
   </div>
 
-  <!-- Дуэль -->
   <div class="modal" id="p2pModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
-      <div class="row"><b style="font-size:16px">Онлайн-дуэль (P2P)</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
+      <div class="row"><b style="font-size:16px">Мультиплеер (P2P)</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
       <button class="icon-btn" style="background:var(--accent);color:#000" onclick="hostP2P()">Создать код комнаты</button>
       <div id="myPeerId" style="font-size:12px;color:#94a3b8;text-align:center">Нажмите выше, чтобы получить ID</div>
-      <div class="row"><input id="joinInput" placeholder="Вставьте ID друга" style="flex:1;margin-right:6px"><button class="icon-btn" onclick="joinP2P()">Войти</button></div>
+      <div class="row"><input id="joinInput" placeholder="Код комнаты друга" style="flex:1;margin-right:6px"><button class="icon-btn" onclick="joinP2P()">Войти</button></div>
     </div>
   </div>
 
-  <script type="module" src="pro_app.js?v=3"></script>
+  <script type="module" src="pro_app.js?v=6"></script>
 </body>
 </html>
-
-
