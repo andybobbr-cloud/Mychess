@@ -197,3 +197,11 @@ export const BoardArena: React.FC<ArenaProps> = ({
     </div>
   );
 };
+{showCoach && (
+  <CoachModal
+    pgnHistory={gameRef.current.history()}
+    onPlayWithCoach={() => { resetGame(); setCoachLiveMsg('🎓 Тренер: Я играю чёрными. Сделайте первый ход, и я буду комментировать вашу стратегию!'); }}
+    onClose={() => setShowCoach(false)}
+  />
+)}
+{coachLiveMsg && <div style={{ background: '#2c1f18', border: '1px solid #c89d54', padding: 10, borderRadius: 10, fontSize: 12, color: '#e6c27a' }}>{coachLiveMsg}</div>}
