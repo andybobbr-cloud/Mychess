@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="pro_ui.css?v=1">
+  <link rel="stylesheet" href="pro_ui.css?v=3">
 </head>
 <body>
   <div class="top">
@@ -14,29 +14,42 @@
       <button class="icon-btn" onclick="openModal('setModal')">Настройки</button>
     </div>
   </div>
-  <div class="pbar"><span id="oppName">Stockfish 1500</span><span id="moveEval" style="font-size:11px;color:#94a3b8">Оценка: 0.0</span></div>
+
+  <div class="pbar">
+    <div class="p-info"><div class="av">SF</div><div><div class="p-name" id="oppName">Stockfish 1500</div><div class="p-sub" id="bAdv">Оценка: 0.0</div></div></div>
+    <div class="clk" id="bClk">03:00</div>
+  </div>
+
   <div class="arena">
     <div class="eval"><div class="eval-w" id="evFill"></div></div>
     <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
   </div>
-  <div class="pbar"><span id="status">Ваш ход</span><span id="accTxt" style="color:var(--accent)">100%</span></div>
+
+  <div class="pbar">
+    <div class="p-info"><div class="av">ВЫ</div><div><div class="p-name" id="status">Ваш ход</div><div class="p-sub" id="wAdv">Точность: 100%</div></div></div>
+    <div class="clk on" id="wClk">03:00</div>
+  </div>
+
   <div class="tape" id="tape">1. ...</div>
+
   <div class="bar">
     <button onclick="undoMove()">Назад</button>
     <button onclick="cg.toggleOrientation()">Разворот</button>
     <button class="go" onclick="resetGame()">Новая партия</button>
   </div>
 
+  <!-- Настройки -->
   <div class="modal" id="setModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b style="font-size:16px">Настройки FriedChess</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
       <div class="row"><span>Уровень Stockfish</span><select id="lvl" onchange="updateBotName()"><option value="3">Новичок (1000)</option><option value="7" selected>Любитель (1500)</option><option value="12">Мастер (2100)</option><option value="16">Гроссмейстер</option></select></div>
-      <div class="row"><span>Тема доски Lichess</span><select id="brdTheme" onchange="setBoardTheme(this.value)"><option value="brown">Classic Wood</option><option value="blue">Tournament Blue</option><option value="green">Emerald</option><option value="ic">Slate Dark</option></select></div>
-      <div class="row"><span>Анимации отклика</span><input type="checkbox" id="fxToggle" checked></div>
+      <div class="row"><span>Контроль времени</span><select id="tCtrl" onchange="resetGame()"><option value="60">Bullet 1+0</option><option value="180" selected>Blitz 3+0</option><option value="600">Rapid 10+0</option></select></div>
+      <div class="row"><span>Тема доски</span><select id="brdTheme" onchange="setBoardTheme(this.value)"><option value="brown">Classic Wood</option><option value="blue">Tournament Blue</option><option value="green">Emerald</option><option value="ic">Slate Dark</option></select></div>
       <div class="row"><span>Звук фигур</span><input type="checkbox" id="sfxToggle" checked></div>
     </div>
   </div>
 
+  <!-- Дуэль -->
   <div class="modal" id="p2pModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b style="font-size:16px">Онлайн-дуэль (P2P)</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
@@ -46,6 +59,8 @@
     </div>
   </div>
 
-  <script type="module" src="pro_app.js?v=1"></script>
+  <script type="module" src="pro_app.js?v=3"></script>
 </body>
 </html>
+
+
