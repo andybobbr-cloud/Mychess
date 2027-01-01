@@ -1,23 +1,14 @@
-const CDN = {
-  cgJs:  atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9jaGVzc2dyb3VuZEAxMC4wLjIvZGlzdC9jaGVzc2dyb3VuZC5taW4uanM='),
-  cgCss: atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9jaGVzc2dyb3VuZEAxMC4wLjIvYXNzZXRzL2NoZXNzZ3JvdW5kLmJhc2UuY3Nz'),
-  chJs:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw=='),
-  sfJs:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM='),
-  prJs:  atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9wZWVyanNAMy45LjMvZGlzdC9wZWVyanMubWluLmpz')
+
+const CHESS_CDN = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw==');
+const SF_CDN    = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM=');
+const SVG_BASE  = atob('aHR0cHM6Ly91cGxvYWQud2lraW1lZGlhLm9yZy93aWtpcGVkaWEvY29tbW9ucy8=');
+const PIECE_IMG = {
+  wK:'4/42/Chess_klt45.svg', wQ:'1/15/Chess_qlt45.svg', wR:'7/72/Chess_rlt45.svg', wB:'b/b1/Chess_blt45.svg', wN:'7/70/Chess_nlt45.svg', wP:'4/45/Chess_plt45.svg',
+  bK:'f/f0/Chess_kdt45.svg', bQ:'4/47/Chess_qdt45.svg', bR:'f/ff/Chess_rdt45.svg', bB:'9/98/Chess_bdt45.svg', bN:'e/ef/Chess_ndt45.svg', bP:'c/c7/Chess_pdt45.svg'
 };
 
-const l1 = document.createElement('link'); l1.rel = 'stylesheet'; l1.href = CDN.cgCss; document.head.appendChild(l1);
-let l2 = document.createElement('link'); l2.rel = 'stylesheet'; document.head.appendChild(l2);
-window.setBoardThm = t => {
-  if (t === 'pro' && !USER.pro) { openM('proM'); document.getElementById('bThm').value = 'brown'; return; }
-  document.body.classList.toggle('board-pro', t === 'pro');
-  l2.href = atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9jaGVzc2dyb3VuZEAxMC4wLjIvYXNzZXRzL2NoZXNzZ3JvdW5kLg==') + (t === 'pro' ? 'brown' : t) + '.css';
-};
-setBoardThm('brown');
-
-window.toggleGold = on => { if (on && !USER.pro) { document.getElementById('gPcs').checked = false; openM('proM'); return; } document.body.classList.toggle('pieces-pro', on); };
 const load = u => new Promise(r => { const s = document.createElement('script'); s.src = u; s.onload = r; document.body.appendChild(s); });
-let game, cg, sf, peer, conn, btCh, mode = 'classic', myCol = 'white', wT = 180, bT = 180, bot = BOTS.at(0), activeCourse = null;
+let game, sf, peer, conn, btCh, mode = 'classic', myCol = 'white', flipped = false, selSq = null, lastMv = null, wT = 180, bT = 180, bot = BOTS.at(0), activeCourse = null;
 const _ctx = new (window.AudioContext || window.webkitAudioContext)();
 
 function sfx(type) {
@@ -41,102 +32,122 @@ window.goTab = tab => {
 window.openM = id => document.getElementById(id)?.classList.add('open');
 window.closeM = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
 window.setLanguage = l => { window.curLang = l; document.body.dir = (l === 'ar' || l === 'he') ? 'rtl' : 'ltr'; document.querySelectorAll('[data-t]').forEach(el => el.innerText = t(el.getAttribute('data-t'))); };
-window.buyPro = () => { if (document.getElementById('pCode').value.trim().toUpperCase() === 'FRIED2027') { USER.pro = true; saveUser(); closeM(); renderProf(); alert('PRO активирован!'); } else alert('Неверный промокод'); };
-window.renderProf = () => { document.getElementById('nickIn').value = USER.name; document.getElementById('profBadge').innerText = USER.pro ? 'PRO' : 'FREE'; document.getElementById('profDetails').innerText = `Аккаунт: ${USER.loggedIn ? USER.email : 'Гость'}\nРейтинг Эло: ${USER.elo}\nПобед: ${USER.wins} • Поражений: ${USER.losses}\nУроков пройдено: ${USER.done.length}/${COURSES.length}`; };
+window.setBoardThm = t => { if (t === 'pro' && !USER.pro) { openM('proM'); document.getElementById('bThm').value = 'brown'; return; } window.boardTheme = t; renderBoard(); };
+window.toggleGold = on => { if (on && !USER.pro) { document.getElementById('gPcs').checked = false; openM('proM'); return; } window.goldPcs = on; renderBoard(); };
+window.buyPro = () => { if (window.redeemCode) redeemCode(); };
+window.renderProf = () => { document.getElementById('nickIn').value = USER.name; document.getElementById('profBadge').innerText = USER.dev ? 'DEV' : USER.ultra ? 'ULTRA' : USER.pro ? 'PRO' : 'FREE'; document.getElementById('profDetails').innerText = `Аккаунт: ${USER.loggedIn ? USER.email : 'Гость'}\nРейтинг Эло: ${USER.elo}\nПобед: ${USER.wins} • Поражений: ${USER.losses}\nУроков пройдено: ${USER.done.length}/${COURSES.length}`; };
 window.pickBot = i => { bot = BOTS.at(i); closeM(); launchGame('classic'); };
 window.pickCustomElo = () => { const e = Math.max(100, Math.min(3000, parseInt(document.getElementById('cElo').value) || 250)); bot = { name: `Бот (${e})`, elo: e, blunder: e <= 400 ? 0.78 : e <= 900 ? 0.4 : 0.1, depth: e <= 900 ? 1 : 6 }; closeM(); launchGame('classic'); };
 window.startCourse = i => { activeCourse = i; goTab('play'); launchGame('course'); };
 window.openEditor = () => { if (!USER.pro) { openM('proM'); return; } goTab('play'); launchGame('editor'); };
 window.backToModes = () => { document.getElementById('playMenu').style.display = 'flex'; document.getElementById('arenaBox').style.display = 'none'; };
+const THEMES = { brown: Array.of('#f0d9b5','#b58863'), blue: Array.of('#dee3e6','#8ca2ad'), green: Array.of('#ebecd0','#779556'), pro: Array.of('#334155','#0f172a') };
+window.boardTheme = 'brown'; window.goldPcs = false;
 
-const FENS_960 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1|nqbrknbr/pppppppp/8/8/8/8/PPPPPPPP/NQBRKNBR w KQkq - 0 1|rkbrnqnb/pppppppp/8/8/8/8/PPPPPPPP/RKBRNQNB w KQkq - 0 1|bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w KQkq - 0 1'.split('|');
-function getDests() { const d = new Map(); game.SQUARES.forEach(s => { const m = game.moves({ square: s, verbose: true }); if (m.length) d.set(s, m.map(x => x.to)); }); return d; }
+window.renderBoard = () => {
+  const el = document.getElementById('board'); if (!el || !game) return;
+  el.style.display = 'grid'; el.style.gridTemplateColumns = 'repeat(8, 1fr)'; el.style.aspectRatio = '1/1';
+  el.innerHTML = '';
+  const files = 'abcdefgh'.split(''), ranks = '87654321'.split('');
+  if (flipped) { files.reverse(); ranks.reverse(); }
+  const moves = selSq ? game.moves({ square: selSq, verbose: true }).map(m => m.to) : new Array();
+  const cols = THEMES.hasOwnProperty(window.boardTheme) ? (window.boardTheme === 'blue' ? THEMES.blue : window.boardTheme === 'green' ? THEMES.green : window.boardTheme === 'pro' ? THEMES.pro : THEMES.brown) : THEMES.brown;
 
-function sync(lastMove) {
-  const isEd = mode === 'editor', turn = game.turn() === 'w' ? 'white' : 'black', movCol = (mode === 'local' || isEd) ? 'both' : myCol;
-  cg.set({ fen: game.fen(), turnColor: turn, check: game.in_check(), lastMove, movable: { free: isEd, color: movCol, dests: isEd ? undefined : (game.game_over() ? new Map() : getDests()) } });
-  document.getElementById('wClk').classList.toggle('on', game.turn() === 'w'); document.getElementById('bClk').classList.toggle('on', game.turn() === 'b');
-  if (game.in_checkmate()) { const k = document.querySelector(`cg-board piece.king.${turn}`); if (k) k.classList.add('mated'); }
+  ranks.forEach((r, ri) => {
+    files.forEach((f, fi) => {
+      const sq = f + r, isLight = (ri + fi) % 2 === 0;
+      const cell = document.createElement('div');
+      cell.style.background = isLight ? cols.at(0) : cols.at(1);
+      cell.style.position = 'relative'; cell.style.display = 'flex'; cell.style.alignItems = 'center'; cell.style.justifyContent = 'center';
+      if (lastMv && (lastMv.from === sq || lastMv.to === sq)) cell.style.boxShadow = 'inset 0 0 0 100px rgba(255,255,51,0.35)';
+      if (selSq === sq) cell.style.boxShadow = 'inset 0 0 0 100px rgba(16,185,129,0.45)';
+      const p = game.get(sq);
+      if (p) {
+        const img = document.createElement('img');
+        const key = p.color + p.type.toUpperCase();
+        img.src = SVG_BASE + (key === 'wK' ? PIECE_IMG.wK : key === 'wQ' ? PIECE_IMG.wQ : key === 'wR' ? PIECE_IMG.wR : key === 'wB' ? PIECE_IMG.wB : key === 'wN' ? PIECE_IMG.wN : key === 'wP' ? PIECE_IMG.wP : key === 'bK' ? PIECE_IMG.bK : key === 'bQ' ? PIECE_IMG.bQ : key === 'bR' ? PIECE_IMG.bR : key === 'bB' ? PIECE_IMG.bB : key === 'bN' ? PIECE_IMG.bN : PIECE_IMG.bP);
+        img.style.width = '84%'; img.style.height = '84%'; img.style.pointerEvents = 'none';
+        if (window.goldPcs && p.color === 'w') img.style.filter = 'sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15)';
+        if (game.in_checkmate() && p.type === 'k' && p.color === game.turn()) { img.style.transform = 'rotate(90deg)'; cell.style.background = '#991b1b'; }
+        cell.appendChild(img);
+      }
+      if (moves.includes(sq)) {
+        const dot = document.createElement('div');
+        dot.style.width = p ? '85%' : '30%'; dot.style.height = p ? '85%' : '30%'; dot.style.borderRadius = '50%'; dot.style.position = 'absolute';
+        dot.style.border = p ? '3px solid rgba(0,0,0,0.3)' : 'none'; dot.style.background = p ? 'transparent' : 'rgba(0,0,0,0.25)';
+        cell.appendChild(dot);
+      }
+      cell.onclick = () => onSquareClick(sq);
+      el.appendChild(cell);
+    });
+  });
+  document.getElementById('wClk').classList.toggle('on', game.turn() === 'w');
+  document.getElementById('bClk').classList.toggle('on', game.turn() === 'b');
+};
+
+function onSquareClick(sq) {
+  if (mode === 'editor') {
+    const cur = game.get(sq);
+    if (!cur) game.put({ type: 'q', color: 'w' }, sq); else if (cur.color === 'w') game.put({ type: cur.type, color: 'b' }, sq); else game.remove(sq);
+    renderBoard(); return;
+  }
+  if (game.game_over()) return;
+  if (selSq) {
+    const mv = game.move({ from: selSq, to: sq, promotion: 'q' }); selSq = null;
+    if (mv) {
+      lastMv = mv; renderBoard();
+      if (mode === 'course') {
+        const c = COURSES.at(activeCourse);
+        if (c.sol === mv.from + mv.to) { sfx('mate'); document.getElementById('status').innerText = t('solved'); if (!USER.done.includes(activeCourse)) { USER.done.push(activeCourse); saveUser(); renderCourses(); } }
+        else { document.getElementById('status').innerText = 'Попробуйте другой ход!'; setTimeout(() => { game.undo(); lastMv = null; renderBoard(); }, 450); }
+        return;
+      }
+      if (game.in_checkmate()) { sfx('mate'); document.getElementById('status').innerText = t('mate'); USER.wins++; USER.elo += 12; saveUser(); return; }
+      sfx(mv.captured ? 'cap' : 'move');
+      if (mode === 'local') return;
+      document.getElementById('status').innerText = t('think'); setTimeout(botMove, 300); return;
+    }
+  }
+  const p = game.get(sq); if (p && p.color === game.turn()) selSq = sq;
+  renderBoard();
 }
 
 function botMove() {
   if (game.game_over()) return;
   const ms = game.moves({ verbose: true }); if (!ms.length) return;
-  if (Math.random() < bot.blunder) { const r = ms.at(Math.floor(Math.random() * ms.length)); applyUci(r.from + r.to + (r.promotion || '')); return; }
+  if (Math.random() < bot.blunder) { const r = ms.at(Math.floor(Math.random() * ms.length)); game.move(r); lastMv = r; renderBoard(); sfx(r.captured ? 'cap' : 'move'); document.getElementById('status').innerText = t('turn'); return; }
   sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + bot.depth);
 }
 
-function applyUci(uci) {
-  const mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.at(4) || 'q' });
-  sync(Array.of(uci.slice(0, 2), uci.slice(2, 4)));
-  if (game.in_checkmate()) { sfx('mate'); document.getElementById('status').innerText = t('mate'); return; }
-  sfx(mv?.captured ? 'cap' : 'move'); document.getElementById('status').innerText = t('turn'); cg.playPremove();
-}
-
 window.resetMatch = () => {
-  document.querySelectorAll('piece.mated').forEach(e => e.classList.remove('mated')); wT = bT = 180;
-  if (mode === '960') game.load(FENS_960.at(Math.floor(Math.random() * FENS_960.length)));
-  else if (mode === 'course') { const c = COURSES.at(activeCourse); game.load(c.fen); document.getElementById('oppName').innerText = c.cat; document.getElementById('modeSub').innerText = c.title; document.getElementById('status').innerText = c.hint; cg.set({ orientation: game.turn() === 'w' ? 'white' : 'black' }); sync(undefined); return; }
-  else game.reset();
-  if (mode !== 'p2p' && mode !== 'bt') { const s = document.getElementById('sSel').value; myCol = s === 'rnd' ? (Math.random() < 0.5 ? 'white' : 'black') : s; }
-  cg.set({ orientation: myCol }); sync(undefined); document.getElementById('status').innerText = t('turn');
+  if (!game) return; selSq = null; lastMv = null; wT = bT = 180;
+  if (mode === 'course') { const c = COURSES.at(activeCourse); game.load(c.fen); document.getElementById('oppName').innerText = c.cat; document.getElementById('modeSub').innerText = c.title; document.getElementById('status').innerText = c.hint; flipped = game.turn() === 'b'; renderBoard(); return; }
+  game.reset();
+  const s = document.getElementById('sSel').value; myCol = s === 'rnd' ? (Math.random() < 0.5 ? 'white' : 'black') : s;
+  flipped = myCol === 'black'; renderBoard(); document.getElementById('status').innerText = t('turn');
   if (((game.turn() === 'w' && myCol === 'black') || (game.turn() === 'b' && myCol === 'white')) && mode === 'classic') setTimeout(botMove, 350);
 };
-window.undoMv = () => { if (game && mode !== 'p2p') { game.undo(); if (mode === 'classic') game.undo(); sync(undefined); } };
+window.undoMv = () => { if (game) { game.undo(); if (mode === 'classic') game.undo(); selSq = null; lastMv = null; renderBoard(); } };
+window.cg = { toggleOrientation: () => { flipped = !flipped; renderBoard(); } };
 
 window.launchGame = async m => {
   mode = m; document.getElementById('playMenu').style.display = 'none'; document.getElementById('arenaBox').style.display = 'flex';
   document.getElementById('oppName').innerText = m === 'local' ? 'Игрок 2' : m === 'editor' ? 'Редактор PRO' : `${bot.name} (${bot.elo})`;
   document.getElementById('modeSub').innerText = m.toUpperCase();
-  if (!cg) {
-    const [{ Chessground }] = await Promise.all([import(CDN.cgJs), load(CDN.chJs), load(CDN.prJs)]);
-    game = new Chess(); const blob = new Blob([`importScripts('${CDN.sfJs}');`], { type: 'application/javascript' });
-    sf = new Worker(URL.createObjectURL(blob));
+  if (!game) {
+    await load(CHESS_CDN); game = new Chess(); window.game = game;
+    const blob = new Blob([`importScripts('${SF_CDN}');`], { type: 'application/javascript' });
+    sf = new Worker(URL.createObjectURL(blob)); window.sf = sf;
     sf.onmessage = e => {
       if (typeof e.data !== 'string') return;
       if (e.data.includes('score cp')) { const raw = parseInt(e.data.split('score cp ').at(1)), wCp = game.turn() === 'w' ? raw : -raw; document.getElementById('evalTxt').innerText = 'Оценка: ' + (wCp >= 0 ? '+' : '') + (wCp / 100).toFixed(1); }
-      if (e.data.startsWith('bestmove') && (mode === 'classic' || mode === '960' || mode === 'koth')) { const mv = e.data.split(' ').at(1); if (mv && mv !== '(none)') applyUci(mv); }
+      if (e.data.startsWith('bestmove') && (mode === 'classic' || mode === '960' || mode === 'koth')) { const mv = e.data.split(' ').at(1); if (mv && mv !== '(none)') { lastMv = game.move({ from: mv.slice(0,2), to: mv.slice(2,4), promotion: 'q' }); renderBoard(); document.getElementById('status').innerText = game.in_checkmate() ? t('mate') : t('turn'); } }
     };
-    cg = Chessground(document.getElementById('board'), {
-      fen: 'start', animation: { enabled: true, duration: 250 },
-      movable: { free: false, color: 'white', dests: getDests(), events: { after: (o, d) => {
-        if (mode === 'editor') return;
-        const mv = game.move({ from: o, to: d, promotion: 'q' }); if (!mv) return; sync(Array.of(o, d));
-        if (mode === 'course') {
-          const c = COURSES.at(activeCourse);
-          if (c.sol === o + d) { sfx('mate'); document.getElementById('status').innerText = t('solved'); if (!USER.done.includes(activeCourse)) { USER.done.push(activeCourse); saveUser(); renderCourses(); } }
-          else { document.getElementById('status').innerText = 'Попробуйте другой ход!'; setTimeout(() => { game.undo(); sync(undefined); }, 450); }
-          return;
-        }
-        const kothWin = mode === 'koth' && 'e4,d4,e5,d5'.split(',').some(sq => game.get(sq)?.type === 'k');
-        if (kothWin || game.in_checkmate()) { sfx('mate'); document.getElementById('status').innerText = t('mate'); USER.wins++; USER.elo += 12; saveUser(); return; }
-        sfx(mv.captured ? 'cap' : 'move'); if (mode === 'local') return;
-        if (mode === 'p2p' && conn) { conn.send(o + d); document.getElementById('status').innerText = t('think'); return; }
-        if (mode === 'bt' && btCh) { btCh.writeValue(new TextEncoder().encode(o + d)); return; }
-        document.getElementById('status').innerText = t('think'); setTimeout(botMove, 300);
-      }}}, premovable: { enabled: true }
-    });
-    window.cg = cg;
   }
   resetMatch();
 };
 
-window.p2pHost = () => { peer = new Peer(); peer.on('open', id => { document.getElementById('p2pId').innerText = 'ID: ' + id; myCol = 'white'; closeM(); goTab('play'); launchGame('p2p'); }); peer.on('connection', c => { conn = c; conn.on('data', u => applyUci(u)); }); };
-window.p2pJoin = () => { const id = document.getElementById('p2pIn').value.trim(); if (!id) return; peer = new Peer(); peer.on('open', () => { conn = peer.connect(id); myCol = 'black'; conn.on('data', u => applyUci(u)); closeM(); goTab('play'); launchGame('p2p'); }); };
-window.btConnect = async () => {
-  if (!navigator.bluetooth) { document.getElementById('btSt').innerText = 'BLE недоступен'; return; }
-  try {
-    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: Array.of('0000ffe0-0000-1000-8000-00805f9b34fb') });
-    const srv = await dev.gatt.connect(), svc = await srv.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
-    btCh = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb'); await btCh.startNotifications();
-    btCh.addEventListener('characteristicvaluechanged', e => applyUci(new TextDecoder().decode(e.target.value)));
-    myCol = 'white'; closeM(); goTab('play'); launchGame('bt');
-  } catch (e) { document.getElementById('btSt').innerText = 'Отменено'; }
-};
-
 function renderCourses() { const box = document.getElementById('courseList'); box.innerHTML = ''; COURSES.forEach((c, i) => { box.insertAdjacentHTML('beforeend', `<div class="card" onclick="startCourse(${i})"><b>${c.title}${USER.done.includes(i) ? ' ✅' : ''}</b><span>${c.cat} • ${c.hint}</span></div>`); }); }
-setInterval(() => { if (!game || game.game_over() || document.getElementById('arenaBox').style.display !== 'flex' || mode === 'course' || mode === 'editor') return; if (game.turn() === 'w') wT = Math.max(0, wT - 1); else bT = Math.max(0, bT - 1); const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; document.getElementById('wClk').innerText = fmt(wT); document.getElementById('bClk').innerText = fmt(bT); }, 1000);
-
 const lSel = document.getElementById('lSel'); LANGS.forEach(p => lSel.insertAdjacentHTML('beforeend', `<option value="${p.at(0)}">${p.at(1)}</option>`));
 const bList = document.getElementById('botList'); BOTS.forEach((b, i) => bList.insertAdjacentHTML('beforeend', `<div class="card" onclick="pickBot(${i})"><b>${b.name} • ${b.elo} Эло</b><span>${b.desc}</span></div>`));
-renderCourses(); saveUser(); renderProf();
+renderCourses(); saveUser(); renderProf(); if (window.applyTierStyles) applyTierStyles();
