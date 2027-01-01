@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="fried_theme.css?v=3">
+  <link rel="stylesheet" href="fried_theme.css?v=4">
 </head>
 <body>
   <div class="wrap">
@@ -73,6 +73,15 @@
         <div class="row"><b style="font-size:16px" data-t="prof">Профиль</b><span class="pro-badge" style="display:inline-block" id="profBadge">FREE</span></div>
         <div class="row" style="margin-top:12px"><span>Никнейм:</span><input id="nickIn" onchange="USER.name=this.value;saveUser();renderProf()"></div>
         <div id="profDetails" style="margin-top:12px;font-size:13px;color:#cbd5e1;line-height:1.6"></div>
+        <div style="display:flex;gap:6px;margin-top:12px">
+          <button class="btn-sm" style="flex:1;background:var(--accent);color:#000" onclick="openM('authM')">Войти / Регистрация</button>
+          <button class="btn-sm" onclick="logoutUser()">Выйти</button>
+        </div>
+        <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:#94a3b8">
+          <span style="text-decoration:underline;cursor:pointer" onclick="showLegal('rules')">Правила и Бан</span> •
+          <span style="text-decoration:underline;cursor:pointer" onclick="showLegal('privacy')">Конфиденциальность</span> •
+          <span style="text-decoration:underline;cursor:pointer" onclick="showLegal('terms')">Условия</span>
+        </div>
       </div>
     </div>
   </div>
@@ -91,7 +100,20 @@
   <div class="modal" id="setM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b data-t="set">Настройки</b><button class="btn-sm" onclick="closeM()">✕</button></div><div class="row"><span data-t="lang">Язык</span><select id="lSel" onchange="setLanguage(this.value)"></select></div><div class="row"><span data-t="color">Цвет фигур</span><select id="sSel" onchange="resetMatch()"><option value="white">Белые</option><option value="black">Чёрные</option><option value="rnd">Случайно</option></select></div><div class="row"><span data-t="board">Доска</span><select id="bThm" onchange="setBoardThm(this.value)"><option value="brown">Classic Wood</option><option value="blue">Blue</option><option value="green">Emerald</option><option value="pro">Obsidian (PRO)</option></select></div><div class="row"><span>Фигуры PRO</span><input type="checkbox" id="gPcs" onchange="toggleGold(this.checked)"></div><div class="row"><span data-t="sound">Звук</span><input type="checkbox" id="sfxOn" checked></div></div></div>
   <div class="modal" id="netM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b data-t="mNet">Мультиплеер</b><button class="btn-sm" onclick="closeM()">✕</button></div><button class="btn-sm" style="background:#2563eb" onclick="btConnect()">Bluetooth (BLE)</button><div id="btSt" style="font-size:11px;color:#94a3b8;text-align:center">Chrome Android</div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="p2pHost()">Создать код</button><div id="p2pId" style="font-size:12px;text-align:center">—</div><div class="row"><input id="p2pIn" placeholder="Код друга" style="flex:1"><button class="btn-sm" onclick="p2pJoin()">Войти</button></div></div></div>
 
-  <script src="courses_data.js?v=3"></script>
-  <script type="module" src="main.js?v=3"></script>
-</body>
-</html>
+  <div class="modal" id="authM" onclick="if(event.target===this)closeM()"><div class="sheet">
+    <div class="row"><b>Аккаунт FriedChess</b><button class="btn-sm" onclick="closeM()">✕</button></div>
+    <input id="authNick" placeholder="Никнейм (при регистрации)">
+    <input id="authEmail" type="email" placeholder="Email">
+    <input id="authPass" type="password" placeholder="Пароль (от 4 символов)">
+    <label style="font-size:11px;color:#cbd5e1;display:flex;gap:6px;align-items:flex-start;line-height:1.3">
+      <input type="checkbox" id="agreeTerms" style="margin-top:2px">
+      <span>Я принимаю <u onclick="showLegal('rules')">Правила честной игры</u> (запрет читов и оскорблений, нарушение = БАН), <u onclick="showLegal('terms')">Условия</u> и <u onclick="showLegal('privacy')">Политику конфиденциальности</u>.</span>
+    </label>
+    <div style="display:flex;gap:6px">
+      <button class="btn-sm" style="flex:1;background:var(--accent);color:#000" onclick="handleAuth(true)">Регистрация</button>
+      <button class="btn-sm" style="flex:1" onclick="handleAuth(false)">Войти</button>
+    </div>
+  </div></div>
+
+  <div class="modal" id="legalM" onclick="if(event.target===this)closeM()"><div class="sheet">
+    <div class="row"><b>Документы FriedChess</b><button class="btn-sm" onclick="closeM()">✕</button></div>
