@@ -4,133 +4,100 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="fried_theme.css?v=1">
 </head>
 <body>
   <div class="wrap">
     <div class="top">
-      <div class="logo" onclick="goHome()">FRIED<span>CHESS</span> <span class="pro-tag">PRO</span></div>
-      <div style="display:flex;gap:5px">
-        <button class="icon-btn" id="homeBtn" style="display:none" onclick="goHome()" data-t="menu">Меню</button>
-        <button class="icon-btn pro-btn" onclick="openModal('proModal')" data-t="pro">PRO $2</button>
-        <button class="icon-btn" onclick="openModal('setModal')" data-t="set">Настройки</button>
+      <div class="logo">FRIED<span>CHESS</span> <span class="pro-badge">PRO</span></div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-sm" style="border-color:var(--gold);color:#fbbf24" onclick="openM('proM')">PRO $2</button>
+        <button class="btn-sm" onclick="openM('setM')">⚙</button>
       </div>
     </div>
 
-    <div id="homeScreen">
-      <div class="hero" onclick="openModal('profModal')" style="cursor:pointer">
-        <div><b id="profTitle" style="font-size:15px">Профиль игрока</b><div id="profStats" style="font-size:11px;color:#94a3b8;margin-top:2px">Игрок • Эло: 800</div></div>
-        <span style="font-size:11px;color:var(--accent);font-weight:700" data-t="prof">Профиль ›</span>
+    <!-- ВКЛАДКА 1: ГЛАВНАЯ (Спокойный старт без давления) -->
+    <div id="v-home" class="view active">
+      <div class="hero-box">
+        <h1 data-t="heroT">Шахматы нового уровня</h1>
+        <p data-t="heroS">Играй против ботов, с друзьями или проходи курсы</p>
+        <button class="btn-play-big" onclick="goTab('play')" data-t="startBtn">ИГРАТЬ СЕЙЧАС</button>
       </div>
-      <div class="grid-modes">
-        <div class="mode-card" onclick="openModal('botModal')"><b data-t="mCl">Классика</b><span data-t="elo">Боты и выбор Эло</span></div>
-        <div class="mode-card" onclick="startMode('960')"><b data-t="m960">Шахматы 960</b><span>Случайная позиция</span></div>
-        <div class="mode-card" onclick="startMode('koth')"><b data-t="mKoth">Царь горы</b><span>Король в центр</span></div>
-        <div class="mode-card" onclick="startMode('local')"><b data-t="mLoc">На двоих</b><span>За одним экраном</span></div>
-        <div class="mode-card" onclick="openModal('opModal')"><b data-t="mOp">Дебюты (50+)</b><span>Гамбиты и теория</span></div>
-        <div class="mode-card" style="border-color:#fbbf24;box-shadow:0 0 18px rgba(245,158,11,0.4)" onclick="openEditor()"><b data-t="mEd">Редактор (PRO)</b><span>Своя расстановка</span></div>
+      <div class="card" onclick="goTab('courses')">
+        <b>Академия и Курсы ›</b>
+        <span>Изучай дебюты, гамбиты и тактику шаг за шагом</span>
       </div>
-      <div class="mode-card" style="border-color:var(--accent)" onclick="openModal('p2pModal')">
-        <b data-t="mNet">Онлайн / Bluetooth</b><span>Игра с другом по коду или BLE</span>
+      <div class="card pro-glow" onclick="openEditor()">
+        <b>Редактор доски (PRO) ›</b>
+        <span>Создавай свои позиции и тренируйся против движка</span>
       </div>
     </div>
 
-    <div id="gameScreen">
-      <div class="pbar" onclick="openModal('oppModal')" style="cursor:pointer">
-        <div class="p-info"><div class="av" id="oppAv">SF</div><div><div class="p-name" id="oppName">Тимми (250)</div><div class="p-sub" id="bAdv">0.0</div></div></div>
-        <div class="clk" id="bClk">03:00</div>
+    <!-- ВКЛАДКА 2: ИГРАТЬ (Выбор режима + Сама доска) -->
+    <div id="v-play" class="view">
+      <div id="playMenu" style="display:flex;flex-direction:column;gap:8px">
+        <div class="card" onclick="openM('botM')"><b>Против Бота (от 250 Эло)</b><span>Выбор персонажа или точного рейтинга</span></div>
+        <div class="card" onclick="launchGame('960')"><b>Шахматы 960 (Фишера)</b><span>Случайная стартовая расстановка</span></div>
+        <div class="card" onclick="launchGame('koth')"><b>Царь горы</b><span>Доведи короля в центр доски</span></div>
+        <div class="card" onclick="launchGame('local')"><b>На двоих (За одним экраном)</b><span>Классическая партия вдвоём</span></div>
+        <div class="card" style="border-color:var(--accent)" onclick="openM('netM')"><b>Онлайн / Bluetooth</b><span>Сыграть с другом по коду или BLE</span></div>
       </div>
-      <div class="arena">
-        <div class="eval"><div class="eval-w" id="evFill"></div></div>
+
+      <div id="arenaBox" style="display:none;flex-direction:column;gap:8px">
+        <div class="pbar">
+          <div style="display:flex;align-items:center;gap:8px"><div class="av" id="oppAv">SF</div><div><b id="oppName" style="font-size:13px">Тимми (250)</b><div id="evalTxt" style="font-size:11px;color:#94a3b8">Оценка: 0.0</div></div></div>
+          <div class="clk" id="bClk">03:00</div>
+        </div>
         <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
-      </div>
-      <div class="pbar" onclick="openModal('profModal')" style="cursor:pointer">
-        <div class="p-info"><div class="av" id="userAv">ВЫ</div><div><div class="p-name" id="status">Ваш ход</div><div class="p-sub" id="wAdv">Классика</div></div></div>
-        <div class="clk on" id="wClk">03:00</div>
-      </div>
-      <div class="tape" id="tape">1. ...</div>
-      <div class="bar">
-        <button onclick="undoMove()" data-t="undo">Назад</button>
-        <button onclick="cg.toggleOrientation()" data-t="flip">Разворот</button>
-        <button class="go" onclick="restartMode()" data-t="restart">Заново</button>
-      </div>
-    </div>
-
-    <div id="editorScreen">
-      <div class="pbar"><b>Редактор позиции (PRO)</b><select id="edTurn"><option value="w">Ход белых</option><option value="b">Ход чёрных</option></select></div>
-      <div id="ed-wrap" style="width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:2px solid #fbbf24;box-shadow:0 0 22px rgba(245,158,11,0.45)"><div id="edBoard" class="cg-wrap"></div></div>
-      <div class="bar">
-        <button onclick="edClear()">Очистить</button><button onclick="edStart()">Начальная</button><button class="go" onclick="playFromEditor()">Играть с позиции</button>
+        <div class="pbar">
+          <div style="display:flex;align-items:center;gap:8px"><div class="av">ВЫ</div><div><b id="status" style="font-size:13px">Ваш ход</b><div id="modeSub" style="font-size:11px;color:#94a3b8">Классика</div></div></div>
+          <div class="clk on" id="wClk">03:00</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm" style="flex:1" onclick="backToModes()">‹ Режимы</button>
+          <button class="btn-sm" style="flex:1" onclick="undoMv()">Назад</button>
+          <button class="btn-sm" style="flex:1" onclick="cg.toggleOrientation()">Разворот</button>
+          <button class="btn-sm" style="flex:1;background:var(--accent);color:#000;border:none" onclick="resetMatch()">Заново</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="modal" id="botModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet">
-      <div class="row"><b>Выбор соперника</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div id="botList" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="row"><span>Точное Эло (100–3000):</span><input type="number" id="customElo" value="250" min="100" max="3000" style="width:85px"></div>
-      <button class="icon-btn" style="background:var(--accent);color:#000" onclick="startCustomBot()">Играть с этим Эло</button>
+    <!-- ВКЛАДКА 3: КУРСЫ -->
+    <div id="v-courses" class="view">
+      <div class="hero-box" style="padding:14px;text-align:left">
+        <b style="font-size:16px">Интерактивные курсы</b>
+        <p style="margin:4px 0 0">Нажмите на урок, чтобы отработать ход прямо на доске</p>
+      </div>
+      <div id="courseList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <!-- ВКЛАДКА 4: ПРОФИЛЬ -->
+    <div id="v-prof" class="view">
+      <div class="hero-box" style="text-align:left">
+        <div class="row"><b style="font-size:16px">Профиль игрока</b><span class="pro-badge" style="display:inline-block" id="profBadge">FREE</span></div>
+        <div class="row" style="margin-top:12px"><span>Никнейм:</span><input id="nickIn" onchange="USER.name=this.value;saveUser();renderProf()"></div>
+        <div id="profDetails" style="margin-top:12px;font-size:13px;color:#cbd5e1;line-height:1.6"></div>
+      </div>
     </div>
   </div>
 
-  <div class="modal" id="profModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet">
-      <div class="row"><b>Ваш профиль</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div class="row"><span>Никнейм</span><input id="nickInput" onchange="USER.name=this.value;saveUser()"></div>
-      <div id="profFull" style="font-size:12px;color:#94a3b8;line-height:1.5"></div>
+  <!-- НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <nav class="nav-bottom">
+    <div class="nav-inner">
+      <button class="nav-item active" id="nav-home" onclick="goTab('home')"><span>🏠</span><span data-t="home">Главная</span></button>
+      <button class="nav-item" id="nav-play" onclick="goTab('play')"><span>♟️</span><span data-t="play">Играть</span></button>
+      <button class="nav-item" id="nav-courses" onclick="goTab('courses')"><span>🎓</span><span data-t="courses">Курсы</span></button>
+      <button class="nav-item" id="nav-prof" onclick="goTab('prof')"><span>👤</span><span data-t="prof">Профиль</span></button>
     </div>
-  </div>
+  </nav>
 
-  <div class="modal" id="oppModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet">
-      <div class="row"><b>Профиль соперника</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div id="oppFull" style="font-size:13px;color:#e2e8f0;line-height:1.5"></div>
-    </div>
-  </div>
+  <!-- МОДАЛЬНЫЕ ОКНА -->
+  <div class="modal" id="botM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b>Выбор бота</b><button class="btn-sm" onclick="closeM()">✕</button></div><div id="botList" style="display:flex;flex-direction:column;gap:6px"></div><div class="row"><span>Точное Эло (100-3000):</span><input type="number" id="cElo" value="250" min="100" max="3000" style="width:80px"></div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="pickCustomElo()">Играть</button></div></div>
+  <div class="modal" id="proM" onclick="if(event.target===this)closeM()"><div class="sheet" style="border:1px solid var(--gold)"><div class="row"><b style="color:#fbbf24">FriedChess PRO • $2/мес</b><button class="btn-sm" onclick="closeM()">✕</button></div><p style="font-size:12px;color:#cbd5e1">• Золотой бейдж PRO и золотые фигуры<br>• Тёмная доска Obsidian<br>• Редактор шахматных позиций</p><input id="pCode" placeholder="Промокод (FRIED2027)"><button class="btn-sm" style="background:var(--gold);color:#000" onclick="buyPro()">Активировать</button></div></div>
+  <div class="modal" id="setM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b>Настройки</b><button class="btn-sm" onclick="closeM()">✕</button></div><div class="row"><span>Язык (37)</span><select id="lSel" onchange="setLanguage(this.value)"></select></div><div class="row"><span>Цвет фигур</span><select id="sSel" onchange="resetMatch()"><option value="white">Белые</option><option value="black">Чёрные</option><option value="rnd">Случайно</option></select></div><div class="row"><span>Доска</span><select id="bThm" onchange="setBoardThm(this.value)"><option value="brown">Classic Wood</option><option value="blue">Blue</option><option value="green">Emerald</option><option value="pro">Obsidian (PRO)</option></select></div><div class="row"><span>Золотые фигуры (PRO)</span><input type="checkbox" id="gPcs" onchange="toggleGold(this.checked)"></div><div class="row"><span>Звук</span><input type="checkbox" id="sfxOn" checked></div></div></div>
+  <div class="modal" id="netM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b>Мультиплеер</b><button class="btn-sm" onclick="closeM()">✕</button></div><button class="btn-sm" style="background:#2563eb" onclick="btConnect()">Bluetooth (BLE)</button><div id="btSt" style="font-size:11px;color:#94a3b8;text-align:center">Chrome Android</div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="p2pHost()">Создать код</button><div id="p2pId" style="font-size:12px;text-align:center">—</div><div class="row"><input id="p2pIn" placeholder="Код друга" style="flex:1"><button class="btn-sm" onclick="p2pJoin()">Войти</button></div></div></div>
 
-  <div class="modal" id="proModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet" style="border-color:var(--gold)">
-      <div class="row"><b style="color:#fbbf24;font-size:16px">FriedChess PRO • $2 / мес</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <p style="font-size:12px;color:#cbd5e1;line-height:1.4">• Золотой бейдж PRO в профиле<br>• Доска Obsidian Gold и золотые фигуры<br>• Доступ к Редактору позиций</p>
-      <input id="promoInput" placeholder="Промокод (тест: FRIED2027)">
-      <button class="icon-btn" style="background:var(--gold);color:#000" onclick="tryPro()">Активировать PRO</button>
-    </div>
-  </div>
-
-  <div class="modal" id="opModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet">
-      <div class="row"><b>Дебюты и гамбиты</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div id="opList" style="display:flex;flex-direction:column;gap:6px"></div>
-    </div>
-  </div>
-
-  <div class="modal" id="setModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet">
-      <div class="row"><b data-t="set">Настройки</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <div class="row"><span data-t="langLbl">Язык (37)</span><select id="langSel" onchange="applyLang(this.value)"></select></div>
-      <div class="row"><span>Ваш цвет</span><select id="sideSel" onchange="restartMode()"><option value="white">Белые</option><option value="black">Чёрные</option><option value="rnd">Случайно</option></select></div>
-      <div class="row"><span>Тема доски</span><select id="brdTheme" onchange="setBoardTheme(this.value)"><option value="brown">Classic Wood</option><option value="blue">Tournament Blue</option><option value="green">Emerald</option><option value="ic">Slate Dark</option><option value="pro">Obsidian Gold (PRO)</option></select></div>
-      <div class="row"><span>Золотые фигуры (PRO)</span><input type="checkbox" id="proPieces" onchange="toggleProPieces(this.checked)"></div>
-      <div class="row"><span>Время</span><select id="tCtrl" onchange="restartMode()"><option value="60">1+0 Bullet</option><option value="180" selected>3+0 Blitz</option><option value="600">10+0 Rapid</option></select></div>
-      <div class="row"><span>Звук</span><input type="checkbox" id="sfxToggle" checked></div>
-    </div>
-  </div>
-
-  <div class="modal" id="p2pModal" onclick="if(event.target===this)closeModals()">
-    <div class="sheet">
-      <div class="row"><b data-t="mNet">Онлайн / Bluetooth</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <button class="icon-btn" style="background:#2563eb" onclick="connectBT()">Bluetooth-дуэль (BLE)</button>
-      <div id="btStat" style="font-size:11px;color:#94a3b8;text-align:center">Chrome Android</div>
-      <button class="icon-btn" style="background:var(--accent);color:#000" onclick="hostP2P()">Создать код комнаты</button>
-      <div id="myPeerId" style="font-size:12px;color:#94a3b8;text-align:center">—</div>
-      <div class="row"><input id="joinInput" placeholder="Код друга" style="flex:1"><button class="icon-btn" onclick="joinP2P()">Войти</button></div>
-    </div>
-  </div>
-
-  <script src="lang.js?v=5"></script>
-  <script src="data.js?v=5"></script>
-  <script src="fix.js?v=5"></script>
-  <script type="module" src="app.js?v=5"></script>
+  <script src="courses_data.js?v=1"></script>
+  <script type="module" src="main.js?v=1"></script>
 </body>
 </html>
