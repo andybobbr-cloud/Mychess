@@ -1,0 +1,26 @@
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #0b1120; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+
+/* Гарантированные контрастные белые и чёрные фигуры поверх chessground */
+cg-board piece.white.pawn   { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.white.rook   { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.white.knight { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.white.bishop { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.white.queen  { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.white.king   { background-image: url('https://wikimedia.org') !important; }
+
+cg-board piece.black.pawn   { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.black.rook   { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.black.knight { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.black.bishop { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.black.queen  { background-image: url('https://wikimedia.org') !important; }
+cg-board piece.black.king   { background-image: url('https://wikimedia.org') !important; }
+
+/* Плавная анимация падения короля при мате */
+@keyframes kingFall {
+  0%   { transform: rotate(0deg) scale(1); }
+  25%  { transform: rotate(-14deg) scale(1.15); }
+  70%  { transform: rotate(96deg) scale(0.95); }
+  100% { transform: rotate(90deg) scale(0.95); }
+}
+cg-board square.check { background: radial-gradient(ellipse at center, rgba(239,68,68,0.95) 0%, rgba(153,27,27,0.85) 100%) !important; }
