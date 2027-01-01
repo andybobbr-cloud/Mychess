@@ -183,7 +183,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
         <button onClick={onBack} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>‹ Режимы</button>
-        <button onClick={() => setCoachTip(gameRef.current.inCheck() ? 'Защитите короля от шаха!' : 'Захватывайте центр и выводите коней/слонов.')} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>🎓 Тренер</button>
+        <button onClick={() => setCoachTip(gameRef.current.inCheck() ? 'Защитите короля от шаха!' : 'Захватывайте центр и выводите коней/слонов.')} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}<button onClick={() => setShowCoach(true)} style={{ background: '#9a702c', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 700 }}>🎓 Тренер</button>
         <button onClick={() => { gameRef.current.undo(); gameRef.current.undo(); syncBoard(); }} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>Назад</button>
         <button onClick={resetGame} style={{ background: '#10b981', color: '#06281e', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 800 }}>Заново</button>
       </div>
