@@ -79,10 +79,23 @@ export const BoardArena: React.FC<ArenaProps> = ({
       if (v && v.fen !== 'start') g.load(v.fen); else g.reset();
       setStatus('Ваш ход');
     }
-    setWSec(mode === 'armageddon' ? 300 : timeCtrl.sec);
-    setBSec(mode === 'armageddon' ? 240 : timeCtrl.sec);
+    setWSec(timeCtrl.sec);
+    setBSec(timeCtrl.sec);
     syncBoard();
   };
+
+  useEffect(() => {
+    if (timeCtrl.id === 'inf' || mode === 'course' || mode === 'editor') return;
+    const timer = setInterval(() => {
+      if (gameRef.current.isGameOver()) return;
+      if (turnColor === 'w') {
+        setWSec(s => { if (s <= 1) { setStatus('Время вышло! Победили чёрные.'); return 0; } return s - 1; });
+      } else {
+        setBSec(s => { if (s <= 1) { setStatus('Время вышло! Победили белые.'); onWin(10); return 0; } return s - 1; });
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [turnColor, timeCtrl, mode]);
 
   useEffect(() => {
     if (!boardRef.current) return;
@@ -146,18 +159,6 @@ export const BoardArena: React.FC<ArenaProps> = ({
     cgRef.current?.set({ drawable: { shapes: [{ orig: best.from, dest: best.to, brush: 'purple' }] } });
     setStatus(`💡 Подсказка ULTRA: ${best.from} → ${best.to}`);
   };
-  useEffect(() => {
-    if (timeCtrl.id === 'inf' || mode === 'course' || mode === 'editor') return;
-    const timer = setInterval(() => {
-      if (gameRef.current.isGameOver()) return;
-      if (turnColor === 'w') {
-        setWSec(s => { if (s <= 1) { setStatus('Время вышло! Победили чёрные.'); return 0; } return s - 1; });
-      } else {
-        setBSec(s => { if (s <= 1) { setStatus('Время вышло! Победили белые.'); onWin(10); return 0; } return s - 1; });
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [turnColor, timeCtrl, mode]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
