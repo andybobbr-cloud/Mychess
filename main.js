@@ -41,8 +41,8 @@ window.goTab = tab => {
 window.openM = id => document.getElementById(id)?.classList.add('open');
 window.closeM = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
 window.setLanguage = l => { window.curLang = l; document.body.dir = (l === 'ar' || l === 'he') ? 'rtl' : 'ltr'; document.querySelectorAll('[data-t]').forEach(el => el.innerText = t(el.getAttribute('data-t'))); };
-window.buyPro = () => { if (document.getElementById('pCode').value.trim().toUpperCase() === 'FRIED2027') { USER.pro = true; saveUser(); closeM(); renderProf(); alert('PRO активирован!'); } else alert('Код: FRIED2027'); };
-window.renderProf = () => { document.getElementById('nickIn').value = USER.name; document.getElementById('profBadge').innerText = USER.pro ? 'PRO' : 'FREE'; document.getElementById('profDetails').innerText = `Рейтинг Эло: ${USER.elo}\nПобед: ${USER.wins} • Поражений: ${USER.losses}\nПройдено уроков: ${USER.done.length} из ${COURSES.length}`; };
+window.buyPro = () => { if (document.getElementById('pCode').value.trim().toUpperCase() === 'FRIED2027') { USER.pro = true; saveUser(); closeM(); renderProf(); alert('PRO активирован!'); } else alert('Неверный промокод'); };
+window.renderProf = () => { document.getElementById('nickIn').value = USER.name; document.getElementById('profBadge').innerText = USER.pro ? 'PRO' : 'FREE'; document.getElementById('profDetails').innerText = `Аккаунт: ${USER.loggedIn ? USER.email : 'Гость'}\nРейтинг Эло: ${USER.elo}\nПобед: ${USER.wins} • Поражений: ${USER.losses}\nУроков пройдено: ${USER.done.length}/${COURSES.length}`; };
 window.pickBot = i => { bot = BOTS.at(i); closeM(); launchGame('classic'); };
 window.pickCustomElo = () => { const e = Math.max(100, Math.min(3000, parseInt(document.getElementById('cElo').value) || 250)); bot = { name: `Бот (${e})`, elo: e, blunder: e <= 400 ? 0.78 : e <= 900 ? 0.4 : 0.1, depth: e <= 900 ? 1 : 6 }; closeM(); launchGame('classic'); };
 window.startCourse = i => { activeCourse = i; goTab('play'); launchGame('course'); };
@@ -68,7 +68,7 @@ function botMove() {
 
 function applyUci(uci) {
   const mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.at(4) || 'q' });
-  sync(uci.slice(0, 2).split('').length ? Array.of(uci.slice(0, 2), uci.slice(2, 4)) : undefined);
+  sync(Array.of(uci.slice(0, 2), uci.slice(2, 4)));
   if (game.in_checkmate()) { sfx('mate'); document.getElementById('status').innerText = t('mate'); return; }
   sfx(mv?.captured ? 'cap' : 'move'); document.getElementById('status').innerText = t('turn'); cg.playPremove();
 }
