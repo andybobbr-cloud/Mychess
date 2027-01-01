@@ -45,3 +45,4 @@ cg-board piece.king.mated { animation: kingToppleBounce 0.75s cubic-bezier(0.34,
 .sheet select, .sheet input { background: #0f1115; color: #fff; border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 12px; }
 
 
+cg-board piece.black { filter: invert(0.88) hue-rotate(180deg) contrast(1.25) drop-shadow(0 2px 3px rgba(0,0,0,0.8)) !important; }
