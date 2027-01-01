@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { CoachModal } from './CoachModal';
 import { Chess } from 'chess.js';
 import { Chessground } from '@lichess-org/chessground';
 import '@lichess-org/chessground/assets/chessground.base.css';
@@ -28,7 +28,8 @@ export const BoardArena: React.FC<ArenaProps> = ({
   const [wSec, setWSec] = useState(timeCtrl.sec);
   const [bSec, setBSec] = useState(timeCtrl.sec);
   const [turnColor, setTurnColor] = useState<'w' | 'b'>('w');
-  const [coachTip, setCoachTip] = useState('');
+  const const [showCoach, setShowCoach] = useState(false);
+  const [coachLiveMsg, setCoachLiveMsg] = useState('');
 
   const getDests = (g: Chess) => {
     const dests = new Map();
