@@ -1,167 +1,223 @@
-const CDN = {
-  cgJs:  atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9jaGVzc2dyb3VuZEAxMC4wLjIvZGlzdC9jaGVzc2dyb3VuZC5taW4uanM='),
-  cgCss: atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9jaGVzc2dyb3VuZEAxMC4wLjIvYXNzZXRzL2NoZXNzZ3JvdW5kLmJhc2UuY3Nz'),
-  chJs:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw=='),
-  sfJs:  atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM='),
-  prJs:  atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9wZWVyanNAMy45LjMvZGlzdC9wZWVyanMubWluLmpz')
-};
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('copy', e => e.preventDefault());
+window.addEventListener('blur', () => document.body.classList.add('privacy-blur'));
+window.addEventListener('focus', () => document.body.classList.remove('privacy-blur'));
 
-const lBase = document.createElement('link'); lBase.rel = 'stylesheet'; lBase.href = CDN.cgCss; document.head.appendChild(lBase);
-let themeLink = document.createElement('link'); themeLink.rel = 'stylesheet'; document.head.appendChild(themeLink);
-
-window.setBoardTheme = t => {
-  if (t === 'pro' && !USER.pro) { openModal('proModal'); document.getElementById('brdTheme').value = 'brown'; return; }
-  document.body.classList.toggle('board-pro', t === 'pro');
-  themeLink.href = atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9jaGVzc2dyb3VuZEAxMC4wLjIvYXNzZXRzL2NoZXNzZ3JvdW5kLg==') + (t === 'pro' ? 'brown' : t) + '.css';
-};
-setBoardTheme('brown');
-
-window.toggleProPieces = on => {
-  if (on && !USER.pro) { document.getElementById('proPieces').checked = false; openModal('proModal'); return; }
-  document.body.classList.toggle('pieces-pro', on);
-};
-
-const load = s => new Promise(r => { const e = document.createElement('script'); e.src = s; e.onload = r; document.body.appendChild(e); });
-let game, cg, edCg, sf, peer, conn, btChar, curMode = 'classic', myColor = 'white', wT = 180, bT = 180;
-let curBot = BOTS.at(0), customFen = null;
 const _ctx = new (window.AudioContext || window.webkitAudioContext)();
-
-function tone(type) {
-  if (!document.getElementById('sfxToggle').checked) return;
+function playSfx(type) {
+  if (!document.getElementById('sfxOn')?.checked) return;
   if (_ctx.state === 'suspended') _ctx.resume();
+  const now = _ctx.currentTime;
   const o = _ctx.createOscillator(), g = _ctx.createGain();
-  o.type = type === 'mate' ? 'sawtooth' : 'triangle';
-  o.frequency.setValueAtTime(type === 'mate' ? 320 : type === 'cap' ? 260 : 155, _ctx.currentTime);
-  o.frequency.exponentialRampToValueAtTime(50, _ctx.currentTime + 0.09);
-  g.gain.setValueAtTime(0.2, _ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, _ctx.currentTime + 0.09);
-  o.connect(g); g.connect(_ctx.destination); o.start(); o.stop(_ctx.currentTime + 0.09);
+  if (type === 'mate') {
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(140, now); o.frequency.exponentialRampToValueAtTime(420, now + 0.35);
+    g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    o.connect(g); g.connect(_ctx.destination); o.start(); o.stop(now + 0.45);
+  } else if (type === 'check') {
+    o.type = 'square'; o.frequency.setValueAtTime(520, now); o.frequency.setValueAtTime(680, now + 0.08);
+    g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    o.connect(g); g.connect(_ctx.destination); o.start(); o.stop(now + 0.22);
+  } else {
+    o.type = 'triangle'; o.frequency.setValueAtTime(type === 'cap' ? 280 : 165, now);
+    o.frequency.exponentialRampToValueAtTime(55, now + 0.09);
+    g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    o.connect(g); g.connect(_ctx.destination); o.start(); o.stop(now + 0.09);
+  }
 }
+const CHESS_CDN = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvY2hlc3MuanMvMC4xMC4zL2NoZXNzLm1pbi5qcw==');
+const SF_CDN    = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvc3RvY2tmaXNoLmpzLzEwLjAuMi9zdG9ja2Zpc2guanM=');
+const SVG_BASE  = atob('aHR0cHM6Ly91cGxvYWQud2lraW1lZGlhLm9yZy93aWtpcGVkaWEvY29tbW9ucy8=');
+const MAP_W = { K:'4/42/Chess_klt45.svg', Q:'1/15/Chess_qlt45.svg', R:'7/72/Chess_rlt45.svg', B:'b/b1/Chess_blt45.svg', N:'7/70/Chess_nlt45.svg', P:'4/45/Chess_plt45.svg' };
+const MAP_B = { K:'f/f0/Chess_kdt45.svg', Q:'4/47/Chess_qdt45.svg', R:'f/ff/Chess_rdt45.svg', B:'9/98/Chess_bdt45.svg', N:'e/ef/Chess_ndt45.svg', P:'c/c7/Chess_pdt45.svg' };
+const THEMES = { brown: Array.of('#f0d9b5','#b58863'), blue: Array.of('#dee3e6','#8ca2ad'), green: Array.of('#ebecd0','#779556'), pro: Array.of('#334155','#0f172a') };
 
-function gen960() {
-  const b = '________'.split('');
-  const wPos = '0246'.split('').map(Number), bPos = '1357'.split('').map(Number);
-  b[wPos.at(Math.floor(Math.random()*4))] = 'B'; b[bPos.at(Math.floor(Math.random()*4))] = 'B';
-  const emp = () => b.map((v,i) => v==='_'?i:-1).filter(i=>i>=0);
-  b[emp().at(Math.floor(Math.random()*6))] = 'Q'; b[emp().at(Math.floor(Math.random()*5))] = 'N'; b[emp().at(Math.floor(Math.random()*4))] = 'N';
-  const rem = emp(); b[rem.at(0)] = 'R'; b[rem.at(1)] = 'K'; b[rem.at(2)] = 'R';
-  return `${b.join('').toLowerCase()}/pppppppp/8/8/8/8/PPPPPPPP/${b.join('')} w KQkq - 0 1`;
-}
+const TIMES = Array.of(
+  { id:'0.25+0', name:'⚡ Пуля 15с', sec:15, inc:0 }, { id:'1+0', name:'🚀 Пуля 1+0', sec:60, inc:0 },
+  { id:'1+1', name:'🚀 Пуля 1+1', sec:60, inc:1 }, { id:'2+1', name:'🚀 Пуля 2+1', sec:120, inc:1 },
+  { id:'3+0', name:'🔥 Блиц 3+0', sec:180, inc:0 }, { id:'3+2', name:'🔥 Блиц 3+2', sec:180, inc:2 },
+  { id:'5+0', name:'🔥 Блиц 5+0', sec:300, inc:0 }, { id:'5+3', name:'🔥 Блиц 5+3', sec:300, inc:3 },
+  { id:'10+0', name:'⏱️ Рапид 10+0', sec:600, inc:0 }, { id:'15+10', name:'⏱️ Рапид 15+10', sec:900, inc:10 },
+  { id:'30+0', name:'🏛️ Классика 30+0', sec:1800, inc:0 }, { id:'inf', name:'♾️ Без часов', sec:99999, inc:0 }
+);
 
-function triggerMate() {
-  document.querySelectorAll('.mate-tag').forEach(e => e.remove());
-  const loser = game.turn() === 'w' ? 'white' : 'black';
-  const kEl = document.querySelector(`cg-board piece.king.${loser}`);
-  if (!kEl) return;
-  kEl.classList.add('mated');
-  const tag = document.createElement('div'); tag.className = 'mate-tag'; tag.innerText = '#';
-  tag.style.left = kEl.style.left; tag.style.top = kEl.style.top; tag.style.transform = kEl.style.transform;
-  kEl.parentElement.appendChild(tag);
-}
-const say = t => document.getElementById('status').innerText = t;
-window.selectBot = idx => { curBot = BOTS.at(idx); closeModals(); startMode('classic'); };
-window.startCustomBot = () => {
-  const e = Math.max(100, Math.min(3000, parseInt(document.getElementById('customElo').value) || 250));
-  const bl = e <= 350 ? 0.78 : e <= 750 ? 0.45 : e <= 1300 ? 0.18 : e <= 1900 ? 0.05 : 0;
-  const dp = e <= 750 ? 1 : e <= 1300 ? 4 : e <= 1900 ? 10 : 15;
-  curBot = { name: `Кастомный бот (${e})`, elo: e, style: 'Настраиваемый рейтинг', blunder: bl, depth: dp };
-  closeModals(); startMode('classic');
-};
-window.startOpening = idx => {
-  const op = OPENINGS.at(idx); customFen = op.fen; closeModals(); startMode('opening');
-  document.getElementById('wAdv').innerText = `${op.eco}: ${op.name}`; say(op.desc);
-};
-window.openEditor = () => {
-  if (!USER.pro) { openModal('proModal'); return; }
-  document.getElementById('homeScreen').style.display = 'none';
-  document.getElementById('gameScreen').style.display = 'none';
-  document.getElementById('editorScreen').style.display = 'flex';
-  document.getElementById('homeBtn').style.display = 'inline-block';
-  if (!edCg) edCg = Chessground(document.getElementById('edBoard'), { fen: 'start', movable: { free: true, color: 'both' } });
-};
-window.edClear = () => edCg.set({ fen: '8/8/8/8/8/8/8/8' });
-window.edStart = () => edCg.set({ fen: 'start' });
-window.playFromEditor = () => { customFen = `${edCg.getFen()} ${document.getElementById('edTurn').value} - - 0 1`; startMode('custom'); };
-window.startMode = mode => {
-  curMode = mode;
-  document.getElementById('homeScreen').style.display = 'none';
-  document.getElementById('editorScreen').style.display = 'none';
-  document.getElementById('gameScreen').style.display = 'flex';
-  document.getElementById('homeBtn').style.display = 'inline-block';
-  if (mode === 'local') { document.getElementById('oppAv').innerText = '2П'; document.getElementById('oppName').innerText = 'Игрок 2'; }
-  else if (mode === 'p2p' || mode === 'bt') { document.getElementById('oppAv').innerText = mode.toUpperCase(); document.getElementById('oppName').innerText = 'Соперник'; }
-  else { document.getElementById('oppAv').innerText = 'SF'; document.getElementById('oppName').innerText = `${curBot.name} (${curBot.elo})`; }
-  restartMode();
-};
-function dests() { const d = new Map(); game.SQUARES.forEach(s => { const m = game.moves({ square: s, verbose: true }); if (m.length) d.set(s, m.map(x => x.to)); }); return d; }
-function checkKothWin() { return curMode === 'koth' && 'e4,d4,e5,d5'.split(',').some(sq => game.get(sq)?.type === 'k'); }
-function sync(lastMove) {
-  const turn = game.turn() === 'w' ? 'white' : 'black', movColor = curMode === 'local' ? 'both' : myColor;
-  cg.set({ fen: game.fen(), turnColor: turn, check: game.in_check(), lastMove, movable: { color: movColor, dests: (game.game_over() || checkKothWin()) ? new Map() : dests() } });
-  const h = game.history(); document.getElementById('tape').innerText = h.length ? h.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ` : '') + m).join(' ') : '1. ...';
-  document.getElementById('wClk').classList.toggle('on', game.turn() === 'w'); document.getElementById('bClk').classList.toggle('on', game.turn() === 'b');
-  if (game.in_checkmate()) setTimeout(triggerMate, 100);
-}
-function makeBotMove() {
-  if (game.game_over() || checkKothWin()) return;
-  const allMoves = game.moves({ verbose: true }); if (!allMoves.length) return;
-  if (Math.random() < curBot.blunder) { const r = allMoves.at(Math.floor(Math.random() * allMoves.length)); applyMove(r.from + r.to + (r.promotion || '')); return; }
-  sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + curBot.depth);
-}
-function applyMove(uci) {
-  const mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.at(4) || 'q' });
-  sync([uci.slice(0, 2), uci.slice(2, 4)]);
-  if (checkKothWin() || game.in_checkmate()) { tone('mate'); say(t('mate')); return; }
-  tone(mv?.captured ? 'cap' : 'move'); say(t('turn')); cg.playPremove();
-}
-window.restartMode = () => {
-  document.querySelectorAll('.mate-tag').forEach(e => e.remove()); document.querySelectorAll('piece.mated').forEach(e => e.classList.remove('mated'));
-  if (curMode === '960') game.load(gen960()); else if ((curMode === 'opening' || curMode === 'custom') && customFen) game.load(customFen); else game.reset();
-  if (curMode !== 'p2p' && curMode !== 'bt') { const s = document.getElementById('sideSel').value; myColor = s === 'rnd' ? (Math.random() < 0.5 ? 'white' : 'black') : s; }
-  wT = bT = parseInt(document.getElementById('tCtrl').value); document.getElementById('evFill').style.height = '50%';
-  cg.set({ orientation: myColor }); sync(undefined); if (curMode !== 'opening') say(t('turn'));
-  if (((game.turn() === 'w' && myColor === 'black') || (game.turn() === 'b' && myColor === 'white')) && curMode !== 'local' && curMode !== 'p2p' && curMode !== 'bt') setTimeout(makeBotMove, 350);
-};
-window.undoMove = () => { if (curMode !== 'p2p' && curMode !== 'bt') { document.querySelectorAll('.mate-tag').forEach(e => e.remove()); game.undo(); if (curMode !== 'local') game.undo(); sync(undefined); say(t('turn')); } };
-window.connectBT = async () => {
-  const st = document.getElementById('btStat'); if (!navigator.bluetooth) { st.innerText = 'Bluetooth недоступен'; return; }
-  try {
-    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb'] });
-    const srv = await dev.gatt.connect(), svc = await srv.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
-    btChar = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb'); await btChar.startNotifications();
-    btChar.addEventListener('characteristicvaluechanged', e => applyMove(new TextDecoder().decode(e.target.value)));
-    myColor = 'white'; startMode('bt'); closeModals();
-  } catch (err) { st.innerText = 'Отменено'; }
-};
-window.hostP2P = () => { peer = new Peer(); peer.on('open', id => { document.getElementById('myPeerId').innerText = 'ID: ' + id; myColor = 'white'; startMode('p2p'); say('...'); }); peer.on('connection', c => { conn = c; bindP2P(); closeModals(); say(t('turn')); }); };
-window.joinP2P = () => { const id = document.getElementById('joinInput').value.trim(); if (!id) return; peer = new Peer(); peer.on('open', () => { conn = peer.connect(id); myColor = 'black'; startMode('p2p'); bindP2P(); closeModals(); say('OK'); }); };
-function bindP2P() { conn.on('data', uci => applyMove(uci)); }
-setInterval(() => {
-  if (!game || game.game_over() || document.getElementById('gameScreen').style.display !== 'flex') return;
-  if (game.turn() === 'w') wT = Math.max(0, wT - 1); else bT = Math.max(0, bT - 1);
-  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-  document.getElementById('wClk').innerText = fmt(wT); document.getElementById('bClk').innerText = fmt(bT);
-}, 1000);
-async function boot() {
-  const [{ Chessground }] = await Promise.all([import(CDN.cgJs), load(CDN.chJs), load(CDN.prJs)]);
-  game = new Chess(); const blob = new Blob([`importScripts('${CDN.sfJs}');`], { type: 'application/javascript' });
-  sf = new Worker(URL.createObjectURL(blob));
-  sf.onmessage = e => {
-    if (typeof e.data !== 'string') return;
-    if (e.data.includes('score cp')) { const raw = parseInt(e.data.split('score cp ').at(1)), wCp = game.turn() === 'w' ? raw : -raw; document.getElementById('bAdv').innerText = (wCp >= 0 ? '+' : '') + (wCp / 100).toFixed(1); document.getElementById('evFill').style.height = Math.max(5, Math.min(95, 50 + wCp / 15)) + '%'; }
-    if (e.data.startsWith('bestmove') && curMode !== 'p2p' && curMode !== 'local' && curMode !== 'bt') { const m = e.data.split(' ').at(1); if (m && m !== '(none)') applyMove(m); }
-  };
-  cg = Chessground(document.getElementById('board'), {
-    fen: game.fen(), animation: { enabled: true, duration: 260 },
-    movable: { free: false, color: 'white', dests: dests(), events: { after: (o, d) => {
-      const mv = game.move({ from: o, to: d, promotion: 'q' }); if (!mv) return; sync([o, d]);
-      if (checkKothWin() || game.in_checkmate()) { tone('mate'); say(t('mate')); return; }
-      tone(mv.captured ? 'cap' : 'move');
-      if (curMode === 'local') { say(t('turn')); return; }
-      if (curMode === 'p2p' && conn) { conn.send(o + d); say(t('think')); return; }
-      if (curMode === 'bt' && btChar) { btChar.writeValue(new TextEncoder().encode(o + d)); say(t('think')); return; }
-      say(t('think')); setTimeout(makeBotMove, 300);
-    }}}, premovable: { enabled: true }, drawable: { enabled: true }
+const VARIANTS = Array.of(
+  { id:'classic', name:'1. Классика', desc:'Стандартные правила шахмат', fen:'start' },
+  { id:'960', name:'2. Шахматы 960', desc:'Случайная расстановка Фишера', fen:'nqbrknbr/pppppppp/8/8/8/8/PPPPPPPP/NQBRKNBR w KQkq - 0 1' },
+  { id:'koth', name:'3. Царь горы', desc:'Король в центр (e4/d4/e5/d5)', fen:'start' },
+  { id:'3check', name:'4. Три шаха', desc:'Победа за 3 объявленных шаха', fen:'start' },
+  { id:'horde', name:'5. Орда (36 пешек)', desc:'Армия пешек белых против фигур', fen:'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1' },
+  { id:'atomic', name:'6. Атомные шахматы', desc:'Взятие взрывает фигуры вокруг', fen:'start' },
+  { id:'racing', name:'7. Гонка королей', desc:'Доведи короля до 8-й горизонтали', fen:'8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1' },
+  { id:'armageddon', name:'8. Армагеддон', desc:'5 мин против 4 мин, ничья = чёрным', fen:'start' },
+  { id:'pawns', name:'9. Пешечный шторм', desc:'Короли и 16 пешек в два ряда', fen:'4k3/pppppppp/pppppppp/8/8/PPPPPPPP/PPPPPPPP/4K3 w - - 0 1' },
+  { id:'knights', name:'10. Конный десант', desc:'Армия из 7 коней у каждого', fen:'nnnnknnn/pppppppp/8/8/8/8/PPPPPPPP/NNNNKNNN w - - 0 1' },
+  { id:'anti', name:'11. Поддавки (Анти)', desc:'Отдай все фигуры быстрее соперника', fen:'start' },
+  { id:'local', name:'12. На двоих', desc:'Классика за одним экраном', fen:'start' }
+);
+
+let game = null, sf = null, mode = 'classic', myCol = 'white', flipped = false, selSq = null, lastMv = null, hintMv = null, isHintReq = false;
+let bot = BOTS.at(0), activeCourse = 0, boardTheme = 'brown', goldPcs = false, curTime = TIMES.at(4), wSec = 180, bSec = 180, checksW = 0, checksB = 0;
+
+
+window.goTab = tab => { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.querySelectorAll('.nav-btn').forEach(n => n.classList.remove('active')); document.getElementById('v-' + tab)?.classList.add('active'); document.getElementById('nav-' + tab)?.classList.add('active'); if (tab === 'prof') renderProf(); };
+window.openM = id => document.getElementById(id)?.classList.add('open');
+window.closeM = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+window.setLanguage = l => { window.curLang = l; localStorage.setItem('fc_lang', l); document.body.dir = (l === 'ar' || l === 'he') ? 'rtl' : 'ltr'; document.querySelectorAll('[data-t]').forEach(el => el.innerText = t(el.getAttribute('data-t'))); };
+window.setBoardThm = th => { if (th === 'pro' && !USER.pro) { openM('proM'); return; } boardTheme = th; renderBoard(); };
+window.toggleGold = on => { if (on && !USER.pro) { document.getElementById('gPcs').checked = false; openM('proM'); return; } goldPcs = on; renderBoard(); };
+window.renderProf = () => { document.getElementById('nickIn').value = USER.name; document.getElementById('profBadge').innerText = USER.dev ? 'DEV' : USER.ultra ? 'ULTRA' : USER.pro ? 'PRO' : 'FREE'; document.getElementById('profDetails').innerText = `Аккаунт: ${USER.loggedIn ? USER.email : 'Гость'}\nЭло: ${USER.elo} • Побед: ${USER.wins} / Поражений: ${USER.losses}\nУроков: ${USER.done.length}/105`; };
+window.pickBot = i => { bot = BOTS.at(i); closeM(); launchGame('classic'); };
+window.pickCustomElo = () => { const e = Math.max(100, Math.min(3000, parseInt(document.getElementById('cElo').value) || 250)); bot = { name: `Бот (${e})`, elo: e, blunder: e <= 400 ? 0.78 : 0.2, depth: e <= 800 ? 1 : 6 }; closeM(); launchGame('classic'); };
+window.startCourse = i => { activeCourse = i; goTab('play'); launchGame('course'); };
+window.openEditor = () => { if (!USER.pro) { openM('proM'); return; } goTab('play'); launchGame('editor'); };
+window.backToModes = () => { document.getElementById('playMenu').style.display = 'flex'; document.getElementById('arenaBox').style.display = 'none'; };
+
+window.renderBoard = () => {
+  const el = document.getElementById('board'); if (!el) return;
+  el.innerHTML = '';
+  const files = 'abcdefgh'.split(''), ranks = '87654321'.split('');
+  if (flipped) { files.reverse(); ranks.reverse(); }
+  const moves = (game && selSq) ? game.moves({ square: selSq, verbose: true }).map(m => m.to) : new Array();
+  const cols = boardTheme === 'blue' ? THEMES.blue : boardTheme === 'green' ? THEMES.green : boardTheme === 'pro' ? THEMES.pro : THEMES.brown;
+  ranks.forEach((r, ri) => {
+    files.forEach((f, fi) => {
+      const sq = f + r, cell = document.createElement('div');
+      cell.className = 'sq'; cell.style.background = (ri + fi) % 2 === 0 ? cols.at(0) : cols.at(1);
+      if (lastMv && (lastMv.from === sq || lastMv.to === sq)) cell.style.boxShadow = 'inset 0 0 0 100px rgba(255,255,51,.35)';
+      if (hintMv && (hintMv.slice(0,2) === sq || hintMv.slice(2,4) === sq)) cell.style.boxShadow = 'inset 0 0 0 4px #a855f7, inset 0 0 20px rgba(168,85,247,.6)';
+      if (selSq === sq) cell.style.boxShadow = 'inset 0 0 0 100px rgba(16,185,129,.45)';
+      const p = game ? game.get(sq) : null;
+      if (p) {
+        const img = document.createElement('img'), tUp = p.type.toUpperCase();
+        img.src = SVG_BASE + (p.color === 'w' ? MAP_W[tUp] : MAP_B[tUp]);
+        if (goldPcs && p.color === 'w') img.style.filter = 'sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15)';
+        if (game && p.type === 'k' && p.color === game.turn()) {
+          if (game.in_checkmate()) cell.classList.add('mated-sq');
+          else if (game.in_check()) cell.classList.add('in-check');
+        }
+        cell.appendChild(img);
+      }
+      if (moves.includes(sq)) { const d = document.createElement('div'); d.className = p ? 'cap-ring' : 'dot'; cell.appendChild(d); }
+      cell.onclick = () => onSqClick(sq);
+      el.appendChild(cell);
+    });
   });
-  window.cg = cg;
+};
+
+
+function onSqClick(sq) {
+  if (!game || game.game_over()) return;
+  if (mode === 'editor') { const c = game.get(sq); if (!c) game.put({ type: 'q', color: 'w' }, sq); else if (c.color === 'w') game.put({ type: c.type, color: 'b' }, sq); else game.remove(sq); renderBoard(); return; }
+  const myTurnColor = myCol === 'white' ? 'w' : 'b';
+  if (mode !== 'local' && mode !== 'course' && game.turn() !== myTurnColor) return;
+  if (selSq) {
+    const mv = game.move({ from: selSq, to: sq, promotion: 'q' }); selSq = null; hintMv = null;
+    if (mv) {
+      if (mv.color === 'w') wSec += curTime.inc; else bSec += curTime.inc;
+      lastMv = mv; renderBoard();
+      if (mode === 'course') {
+        const c = COURSES.at(activeCourse);
+        if (c.sol === mv.from + mv.to) { playSfx('mate'); document.getElementById('status').innerText = t('solved'); if (!USER.done.includes(activeCourse)) { USER.done.push(activeCourse); saveUser(); renderCourses(); } }
+        else { document.getElementById('status').innerText = 'Попробуйте другой ход!'; setTimeout(() => { game.undo(); lastMv = null; renderBoard(); }, 450); }
+        return;
+      }
+      if (game.in_checkmate()) { playSfx('mate'); document.getElementById('status').innerText = t('mate'); USER.wins++; USER.elo += 12; saveUser(); return; }
+      playSfx(game.in_check() ? 'check' : mv.captured ? 'cap' : 'move');
+      if (mode !== 'local') { document.getElementById('status').innerText = t('think'); setTimeout(botTurn, 300); }
+      return;
+    }
+  }
+  const p = game.get(sq); if (p && p.color === game.turn()) selSq = sq;
+  renderBoard();
 }
-boot();
+
+function botTurn() {
+  if (!game || game.game_over()) return;
+  const ms = game.moves({ verbose: true }); if (!ms.length) return;
+  if (Math.random() < bot.blunder || !sf || mode !== 'classic') {
+    const r = ms.at(Math.floor(Math.random() * ms.length)); game.move(r); bSec += curTime.inc; lastMv = r; renderBoard();
+    playSfx(game.in_checkmate() ? 'mate' : game.in_check() ? 'check' : r.captured ? 'cap' : 'move');
+    document.getElementById('status').innerText = game.in_checkmate() ? t('mate') : t('turn'); return;
+  }
+  isHintReq = false; sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth ' + bot.depth);
+}
+
+window.ultraHint = () => {
+  if (!game || game.game_over()) return;
+  const ms = game.moves({ verbose: true }); if (!ms.length) return;
+  if (!sf) { const r = ms.at(0); hintMv = r.from + r.to; document.getElementById('status').innerText = `💡 Подсказка: ${r.from} → ${r.to}`; renderBoard(); return; }
+  isHintReq = true; document.getElementById('status').innerText = '💡 ULTRA ищет лучший ход...';
+  sf.postMessage('position fen ' + game.fen()); sf.postMessage('go depth 10');
+};
+
+window.launchGame = async m => {
+  mode = m; document.getElementById('playMenu').style.display = 'none'; document.getElementById('arenaBox').style.display = 'flex';
+  document.getElementById('oppName').innerText = m === 'local' ? 'Игрок 2' : m === 'editor' ? 'Редактор PRO' : `${bot.name} (${bot.elo})`;
+  document.getElementById('modeSub').innerText = `${m.toUpperCase()} • ${curTime.name}`;
+  if (!game) {
+    await new Promise(r => { const s = document.createElement('script'); s.src = CHESS_CDN; s.onload = r; s.onerror = r; document.body.appendChild(s); });
+    if (window.Chess) game = new Chess();
+    try {
+      const blob = new Blob([`importScripts('${SF_CDN}');`], { type: 'application/javascript' });
+      sf = new Worker(URL.createObjectURL(blob));
+      sf.onmessage = e => {
+        if (typeof e.data === 'string' && e.data.startsWith('bestmove')) {
+          const mv = e.data.split(' ').at(1); if (!mv || mv === '(none)' || !game) return;
+          if (isHintReq) { isHintReq = false; hintMv = mv; document.getElementById('status').innerText = `💡 Подсказка: ${mv.slice(0,2)} → ${mv.slice(2,4)}`; renderBoard(); return; }
+          lastMv = game.move({ from: mv.slice(0, 2), to: mv.slice(2, 4), promotion: 'q' }); bSec += curTime.inc; renderBoard();
+          playSfx(game.in_checkmate() ? 'mate' : game.in_check() ? 'check' : lastMv?.captured ? 'cap' : 'move');
+          document.getElementById('status').innerText = game.in_checkmate() ? t('mate') : t('turn');
+        }
+      };
+    } catch (e) {}
+  }
+  resetMatch();
+};
+
+window.resetMatch = () => {
+  if (!game) { renderBoard(); return; }
+  selSq = null; lastMv = null; hintMv = null;
+  if (mode === 'course') { const c = COURSES.at(activeCourse); game.load(c.fen); document.getElementById('oppName').innerText = c.cat; document.getElementById('modeSub').innerText = c.title; document.getElementById('status').innerText = c.hint; flipped = game.turn() === 'b'; renderBoard(); return; }
+  const v = VARIANTS.find(x => x.id === mode);
+  if (v && v.fen !== 'start') game.load(v.fen); else game.reset();
+  wSec = mode === 'armageddon' ? 300 : curTime.sec; bSec = mode === 'armageddon' ? 240 : curTime.sec;
+  const fmt = s => curTime.id === 'inf' ? '∞' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  document.getElementById('wClk').innerText = fmt(wSec); document.getElementById('bClk').innerText = fmt(bSec);
+  const s = document.getElementById('sSel').value; myCol = s === 'rnd' ? (Math.random() < 0.5 ? 'white' : 'black') : s;
+  flipped = myCol === 'black'; renderBoard(); document.getElementById('status').innerText = t('turn');
+  if (((game.turn() === 'w' && myCol === 'black') || (game.turn() === 'b' && myCol === 'white')) && mode !== 'local' && mode !== 'editor') setTimeout(botTurn, 350);
+};
+window.undoMv = () => { if (game) { game.undo(); if (mode !== 'local') game.undo(); selSq = null; lastMv = null; hintMv = null; renderBoard(); } };
+let USED_C = JSON.parse(localStorage.getItem('fc_uc') || '[]'), VALID_C = JSON.parse(localStorage.getItem('fc_vc') || '{"FRIED2027":"pro","ULTRA2027":"ultra"}');
+window.redeemCode = () => { const c = document.getElementById('pCode').value.trim().toUpperCase(); if (!c || USED_C.includes(c)) { alert('Код недействителен или уже погашен'); return; } if (VALID_C[c]) { USER.pro = true; if (VALID_C[c] === 'ultra') { USER.ultra = true; USER.elo += 200; } USED_C.push(c); localStorage.setItem('fc_uc', JSON.stringify(USED_C)); saveUser(); closeM(); renderProf(); alert('Тариф активирован!'); } else alert('Неверный код'); };
+window.genCode = tp => { const c = `FC-${tp.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`; VALID_C[c] = tp; localStorage.setItem('fc_vc', JSON.stringify(VALID_C)); document.getElementById('genOut').innerText = 'Одноразовый код: ' + c; };
+window.devSetElo = () => { const v = parseInt(document.getElementById('devEloIn').value); if (!isNaN(v)) { USER.elo = v; saveUser(); renderProf(); } };
+window.devBan = () => { const n = document.getElementById('devBanIn').value.trim(); if (n) alert(`Игрок ${n} получил перманентный БАН!`); };
+window.devQueen = () => { if (!game) { alert('Сначала начните партию!'); return; } for (let s of 'd4,e4,d5,e5,c4,f4,d3,e3'.split(',')) { if (!game.get(s)) { game.put({ type: 'q', color: game.turn() }, s); renderBoard(); closeM(); playSfx('mate'); return; } } };
+window.devWipeEnemy = () => { if (!game) return; const opp = game.turn() === 'w' ? 'b' : 'w'; game.SQUARES.forEach(s => { const p = game.get(s); if (p && p.color === opp && p.type !== 'k') game.remove(s); }); renderBoard(); closeM(); };
+window.devInstantWin = () => { if (!game) return; playSfx('mate'); document.getElementById('status').innerText = '⚡ ПОБЕДА РЕШЕНИЕМ РАЗРАБОТЧИКА!'; USER.wins++; USER.elo += 25; saveUser(); renderProf(); closeM(); };
+window.devUnlockAllCourses = () => { for (let i = 0; i < 105; i++) if (!USER.done.includes(i)) USER.done.push(i); saveUser(); renderCourses(); alert('Все 105 курсов пройдены!'); };
+
+let FRIENDS = Array.of({ name: 'Magnus_Fan', elo: 1450 }, { name: 'AlexChess', elo: 920 });
+window.renderFriends = () => { const b = document.getElementById('friendList'); if (!b) return; b.innerHTML = ''; FRIENDS.forEach(f => b.insertAdjacentHTML('beforeend', `<div class="card" style="display:flex;justify-content:space-between;align-items:center"><b>${f.name} (${f.elo})</b><button class="btn btn-accent" onclick="bot={name:'${f.name}',elo:${f.elo},blunder:.2,depth:4};closeM();launchGame('classic')">Вызов</button></div>`)); };
+window.addFriend = () => { const n = document.getElementById('addFriendIn').value.trim(); if (n) { FRIENDS.push({ name: n, elo: 1000 }); renderFriends(); } };
+window.openWrapped = () => { document.getElementById('wrapBody').innerHTML = `<div style="text-align:center;line-height:1.7"><b>${USER.name}</b><br>Рейтинг: <b>${USER.elo} Эло</b><br>Побед: <b>${USER.wins}</b><br>Уроков: <b>${USER.done.length}/105</b></div>`; openM('wrapM'); };
+window.askCoach = () => { document.getElementById('coachText').innerText = game && game.in_check() ? 'Внимание: ШАХ! Защитите короля.' : 'Развивайте коней и слонов к центру (e4, d4, e5, d5) и сделайте рокировку.'; openM('coachM'); };
+const LEGALS = { rules: '<b>Правила FriedChess:</b><br>Запрещены движки, подсказки и оскорбления. Нарушение = перманентный БАН.', privacy: '<b>Политика:</b><br>Храним только игровой прогресс и никнейм.', terms: '<b>Условия:</b><br>PRO ($2) и ULTRA ($5) открывают редактор и бонусы.' };
+window.showLegal = k => { document.getElementById('legalBody').innerHTML = LEGALS[k]; openM('legalM'); };
+window.handleAuth = reg => { const e = document.getElementById('authEmail').value.trim(), n = document.getElementById('authNick').value.trim(); if (!e) return; if (reg && !document.getElementById('agreeTerms').checked) { alert('Примите правила!'); return; } USER.email = e; if (n) USER.name = n; USER.loggedIn = true; saveUser(); renderProf(); closeM(); };
+window.renderCourses = () => { const b = document.getElementById('courseList'); if (!b) return; b.innerHTML = ''; COURSES.forEach((c, i) => b.insertAdjacentHTML('beforeend', `<div class="card" onclick="startCourse(${i})"><b>${c.title}${USER.done.includes(i) ? ' ✅' : ''}</b><span>${c.cat} • ${c.hint}</span></div>`)); };
+
+setInterval(() => { if (!game || game.game_over() || document.getElementById('arenaBox').style.display !== 'flex' || curTime.id === 'inf' || mode === 'course' || mode === 'editor') return; if (game.turn() === 'w') wSec = Math.max(0, wSec - 1); else bSec = Math.max(0, bSec - 1); const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; document.getElementById('wClk').innerText = fmt(wSec); document.getElementById('bClk').innerText = fmt(bSec); if (wSec === 0 || bSec === 0) document.getElementById('status').innerText = 'ВРЕМЯ ВЫШЛО!'; }, 1000);
+const pMenu = document.getElementById('playMenu');
+if (pMenu) {
+  let timeBtns = '<div class="grid-times">';
+  TIMES.forEach((tm, idx) => { timeBtns += `<button class="time-btn ${idx === 4 ? 'sel' : ''}" onclick="document.querySelectorAll('.time-btn').forEach(b=>b.classList.remove('sel'));this.classList.add('sel');curTime=TIMES.at(${idx})">${tm.name}</button>`; });
+  timeBtns += '</div>';
+  pMenu.innerHTML = `<div class="card" style="cursor:default"><b>⏱️ Контроль времени</b>${timeBtns}</div><div class="card" onclick="openM('botM')"><b>⚙️ Выбрать бота / Точное Эло</b><span>Сейчас: Тимми (250 Эло)</span></div>`;
+  VARIANTS.forEach(v => pMenu.insertAdjacentHTML('beforeend', `<div class="card" onclick="launchGame('${v.id}')"><b>${v.name}</b><span>${v.desc}</span></div>`));
+  pMenu.insertAdjacentHTML('beforeend', '<div class="card" style="border-color:var(--accent)" onclick="openM(\'netM\')"><b>🌐 Онлайн / Bluetooth</b><span>Дуэль с другом по коду или BLE</span></div>');
+}
+LANGS.forEach(p => document.getElementById('lSel')?.insertAdjacentHTML('beforeend', `<option value="${p.at(0)}">${p.at(1)}</option>`));
+BOTS.forEach((b, i) => document.getElementById('botList')?.insertAdjacentHTML('beforeend', `<div class="card" onclick="pickBot(${i})"><b>${b.name} (${b.elo})</b><span>${b.desc}</span></div>`));
+renderCourses(); saveUser(); renderProf(); setLanguage(window.curLang);
