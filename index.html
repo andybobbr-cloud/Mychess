@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div class="wrap">
@@ -17,32 +17,24 @@
       </div>
     </div>
 
-    <!-- ГЛАВНОЕ МЕНЮ -->
     <div id="homeScreen">
       <div class="hero" onclick="openModal('profModal')" style="cursor:pointer">
-        <div>
-          <b id="profTitle" style="font-size:15px">Профиль игрока</b>
-          <div id="profStats" style="font-size:11px;color:#94a3b8;margin-top:2px">Игрок • Эло: 800</div>
-        </div>
+        <div><b id="profTitle" style="font-size:15px">Профиль игрока</b><div id="profStats" style="font-size:11px;color:#94a3b8;margin-top:2px">Игрок • Эло: 800</div></div>
         <span style="font-size:11px;color:var(--accent);font-weight:700" data-t="prof">Профиль ›</span>
       </div>
-
       <div class="grid-modes">
         <div class="mode-card" onclick="openModal('botModal')"><b data-t="mCl">Классика</b><span data-t="elo">Боты и выбор Эло</span></div>
         <div class="mode-card" onclick="startMode('960')"><b data-t="m960">Шахматы 960</b><span>Случайная позиция</span></div>
         <div class="mode-card" onclick="startMode('koth')"><b data-t="mKoth">Царь горы</b><span>Король в центр</span></div>
         <div class="mode-card" onclick="startMode('local')"><b data-t="mLoc">На двоих</b><span>За одним экраном</span></div>
         <div class="mode-card" onclick="openModal('opModal')"><b data-t="mOp">Дебюты (50+)</b><span>Гамбиты и теория</span></div>
-        <div class="mode-card" style="border-color:var(--gold)" onclick="openEditor()"><b data-t="mEd">Редактор (PRO)</b><span>Своя расстановка</span></div>
+        <div class="mode-card" style="border-color:#fbbf24;box-shadow:0 0 18px rgba(245,158,11,0.4)" onclick="openEditor()"><b data-t="mEd">Редактор (PRO)</b><span>Своя расстановка</span></div>
       </div>
-
       <div class="mode-card" style="border-color:var(--accent)" onclick="openModal('p2pModal')">
-        <b data-t="mNet">Онлайн / Bluetooth</b>
-        <span>Игра с другом по коду или BLE</span>
+        <b data-t="mNet">Онлайн / Bluetooth</b><span>Игра с другом по коду или BLE</span>
       </div>
     </div>
 
-    <!-- ИГРОВАЯ АРЕНА -->
     <div id="gameScreen">
       <div class="pbar" onclick="openModal('oppModal')" style="cursor:pointer">
         <div class="p-info"><div class="av" id="oppAv">SF</div><div><div class="p-name" id="oppName">Тимми (250)</div><div class="p-sub" id="bAdv">0.0</div></div></div>
@@ -64,29 +56,24 @@
       </div>
     </div>
 
-    <!-- РЕДАКТОР ДОСКИ (PRO) -->
     <div id="editorScreen">
       <div class="pbar"><b>Редактор позиции (PRO)</b><select id="edTurn"><option value="w">Ход белых</option><option value="b">Ход чёрных</option></select></div>
-      <div id="ed-wrap" style="width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden"><div id="edBoard" class="cg-wrap"></div></div>
+      <div id="ed-wrap" style="width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:2px solid #fbbf24;box-shadow:0 0 22px rgba(245,158,11,0.45)"><div id="edBoard" class="cg-wrap"></div></div>
       <div class="bar">
-        <button onclick="edClear()">Очистить</button>
-        <button onclick="edStart()">Начальная</button>
-        <button class="go" onclick="playFromEditor()">Играть с позиции</button>
+        <button onclick="edClear()">Очистить</button><button onclick="edStart()">Начальная</button><button class="go" onclick="playFromEditor()">Играть с позиции</button>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА: ВЫБОР БОТА И ТОЧНОГО ЭЛО -->
   <div class="modal" id="botModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b>Выбор соперника</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
       <div id="botList" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="row" style="margin-top:4px"><span>Точное Эло (100–3000):</span><input type="number" id="customElo" value="250" min="100" max="3000" style="width:85px"></div>
+      <div class="row"><span>Точное Эло (100–3000):</span><input type="number" id="customElo" value="250" min="100" max="3000" style="width:85px"></div>
       <button class="icon-btn" style="background:var(--accent);color:#000" onclick="startCustomBot()">Играть с этим Эло</button>
     </div>
   </div>
 
-  <!-- МОДАЛКА: ПРОФИЛЬ ИГРОКА И СОПЕРНИКА -->
   <div class="modal" id="profModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b>Ваш профиль</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
@@ -94,6 +81,7 @@
       <div id="profFull" style="font-size:12px;color:#94a3b8;line-height:1.5"></div>
     </div>
   </div>
+
   <div class="modal" id="oppModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b>Профиль соперника</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
@@ -101,17 +89,15 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА: FRIEDCHESS PRO ($2/мес) -->
   <div class="modal" id="proModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet" style="border-color:var(--gold)">
       <div class="row"><b style="color:#fbbf24;font-size:16px">FriedChess PRO • $2 / мес</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
-      <p style="font-size:12px;color:#cbd5e1;line-height:1.4">• Золотой бейдж PRO в профиле<br>• Эксклюзивная доска Obsidian и золотые фигуры<br>• Полный доступ к Редактору позиций</p>
-      <input id="promoInput" placeholder="Промокод (для теста: FRIED2027)">
+      <p style="font-size:12px;color:#cbd5e1;line-height:1.4">• Золотой бейдж PRO в профиле<br>• Доска Obsidian Gold и золотые фигуры<br>• Доступ к Редактору позиций</p>
+      <input id="promoInput" placeholder="Промокод (тест: FRIED2027)">
       <button class="icon-btn" style="background:var(--gold);color:#000" onclick="tryPro()">Активировать PRO</button>
     </div>
   </div>
 
-  <!-- МОДАЛКА: ДЕБЮТЫ И ГАМБИТЫ -->
   <div class="modal" id="opModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b>Дебюты и гамбиты</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
@@ -119,7 +105,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА: НАСТРОЙКИ -->
   <div class="modal" id="setModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b data-t="set">Настройки</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
@@ -132,8 +117,7 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА: МУЛЬТИПЛЕЕР -->
-    <div class="modal" id="p2pModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal" id="p2pModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row"><b data-t="mNet">Онлайн / Bluetooth</b><button class="icon-btn" onclick="closeModals()">✕</button></div>
       <button class="icon-btn" style="background:#2563eb" onclick="connectBT()">Bluetooth-дуэль (BLE)</button>
@@ -144,97 +128,9 @@
     </div>
   </div>
 
-  <script src="lang.js?v=2"></script>
-  <script src="data.js?v=2"></script>
-  <script src="fix.js?v=2"></script>
-  <script type="module" src="app.js?v=2"></script>
+  <script src="lang.js?v=5"></script>
+  <script src="data.js?v=5"></script>
+  <script src="fix.js?v=5"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
-
-  const botTurn = (game.turn() === 'w' && myColor === 'black') || (game.turn() === 'b' && myColor === 'white');
-  if (botTurn && curMode !== 'local' && curMode !== 'p2p' && curMode !== 'bt') setTimeout(makeBotMove, 350);
-};
-
-window.undoMove = () => { if (curMode !== 'p2p' && curMode !== 'bt') { document.querySelectorAll('.mate-tag').forEach(e => e.remove()); game.undo(); if (curMode !== 'local') game.undo(); sync(undefined); say(t('turn')); } };
-
-window.connectBT = async () => {
-  const st = document.getElementById('btStat');
-  if (!navigator.bluetooth) { st.innerText = 'Bluetooth недоступен в этом браузере'; return; }
-  try {
-    st.innerText = 'Поиск...';
-    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb'] });
-    const srv = await dev.gatt.connect();
-    const svc = await srv.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
-    btChar = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
-    await btChar.startNotifications();
-    btChar.addEventListener('characteristicvaluechanged', e => applyMove(new TextDecoder().decode(e.target.value)));
-    myColor = 'white'; startMode('bt'); closeModals();
-  } catch (err) { st.innerText = 'Отменено или нет BLE'; }
-};
-
-window.hostP2P = () => {
-  peer = new Peer();
-  peer.on('open', id => { document.getElementById('myPeerId').innerText = 'ID: ' + id; myColor = 'white'; startMode('p2p'); say('...'); });
-  peer.on('connection', c => { conn = c; bindP2P(); closeModals(); say(t('turn')); });
-};
-window.joinP2P = () => {
-  const id = document.getElementById('joinInput').value.trim(); if (!id) return;
-  peer = new Peer();
-  peer.on('open', () => { conn = peer.connect(id); myColor = 'black'; startMode('p2p'); bindP2P(); closeModals(); say('OK'); });
-};
-function bindP2P() { conn.on('data', uci => applyMove(uci)); }
-
-setInterval(() => {
-  if (!game || game.game_over() || document.getElementById('gameScreen').style.display !== 'flex') return;
-  if (game.turn() === 'w') wT = Math.max(0, wT - 1); else bT = Math.max(0, bT - 1);
-  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-  document.getElementById('wClk').innerText = fmt(wT); document.getElementById('bClk').innerText = fmt(bT);
-}, 1000);
-
-async function boot() {
-  const lSel = document.getElementById('langSel');
-  LANG_LIST.forEach(pair => lSel.insertAdjacentHTML('beforeend', `<option value="${pair.at(0)}">${pair.at(1)}</option>`));
-  const bList = document.getElementById('botList');
-  BOTS.forEach((b, i) => bList.insertAdjacentHTML('beforeend', `<div class="mode-card" onclick="selectBot(${i})"><b>${b.name} • ${b.elo} Эло</b><span>${b.style}</span></div>`));
-  const oList = document.getElementById('opList');
-  OPENINGS.forEach((o, i) => oList.insertAdjacentHTML('beforeend', `<div class="mode-card" onclick="startOpening(${i})"><b>${o.eco} • ${o.name}</b><span>${o.moves}</span></div>`));
-  saveUser();
-
-  const [{ Chessground }] = await Promise.all([import(CDN.cgJs), load(CDN.chJs), load(CDN.prJs)]);
-  game = new Chess();
-  const blob = new Blob([`importScripts('${CDN.sfJs}');`], { type: 'application/javascript' });
-  sf = new Worker(URL.createObjectURL(blob));
-  sf.onmessage = e => {
-    if (typeof e.data !== 'string') return;
-    if (e.data.includes('score cp')) {
-      const raw = parseInt(e.data.split('score cp ').at(1)), wCp = game.turn() === 'w' ? raw : -raw;
-      document.getElementById('bAdv').innerText = (wCp >= 0 ? '+' : '') + (wCp / 100).toFixed(1);
-      document.getElementById('evFill').style.height = Math.max(5, Math.min(95, 50 + wCp / 15)) + '%';
-    }
-    if (e.data.startsWith('bestmove') && curMode !== 'p2p' && curMode !== 'local' && curMode !== 'bt') {
-      const m = e.data.split(' ').at(1); if (m && m !== '(none)') applyMove(m);
-    }
-  };
-
-  cg = Chessground(document.getElementById('board'), {
-    fen: game.fen(),
-    animation: { enabled: true, duration: 260 },
-    movable: { free: false, color: 'white', dests: dests(), events: { after: (o, d) => {
-      const mv = game.move({ from: o, to: d, promotion: 'q' }); if (!mv) return;
-      sync([o, d]);
-      if (checkKothWin() || game.in_checkmate()) {
-        tone('mate'); say(t('mate'));
-        if (curMode === 'classic') { USER.wins++; USER.elo += 12; saveUser(); }
-        return;
-      }
-      tone(mv.captured ? 'cap' : 'move');
-      if (curMode === 'local') { say(t('turn')); return; }
-      if (curMode === 'p2p' && conn) { conn.send(o + d); say(t('think')); return; }
-      if (curMode === 'bt' && btChar) { btChar.writeValue(new TextEncoder().encode(o + d)); say(t('think')); return; }
-      say(t('think')); setTimeout(makeBotMove, 300);
-    }}},
-    premovable: { enabled: true }, drawable: { enabled: true }
-  });
-  window.cg = cg;
-}
-boot();
