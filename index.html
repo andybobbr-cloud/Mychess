@@ -4,19 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FriedChess</title>
-  <link rel="stylesheet" href="fried_theme.css?v=1">
+  <link rel="stylesheet" href="fried_theme.css?v=3">
 </head>
 <body>
   <div class="wrap">
     <div class="top">
       <div class="logo">FRIED<span>CHESS</span> <span class="pro-badge">PRO</span></div>
       <div style="display:flex;gap:6px">
-        <button class="btn-sm" style="border-color:var(--gold);color:#fbbf24" onclick="openM('proM')">PRO $2</button>
+        <button class="btn-sm btn-pro" onclick="openM('proM')">PRO $2</button>
         <button class="btn-sm" onclick="openM('setM')">⚙</button>
       </div>
     </div>
 
-    <!-- ВКЛАДКА 1: ГЛАВНАЯ (Спокойный старт без давления) -->
     <div id="v-home" class="view active">
       <div class="hero-box">
         <h1 data-t="heroT">Шахматы нового уровня</h1>
@@ -24,28 +23,27 @@
         <button class="btn-play-big" onclick="goTab('play')" data-t="startBtn">ИГРАТЬ СЕЙЧАС</button>
       </div>
       <div class="card" onclick="goTab('courses')">
-        <b>Академия и Курсы ›</b>
-        <span>Изучай дебюты, гамбиты и тактику шаг за шагом</span>
+        <b data-t="cCard">Академия и Курсы ›</b>
+        <span data-t="cSub">Изучай дебюты, гамбиты и тактику шаг за шагом</span>
       </div>
       <div class="card pro-glow" onclick="openEditor()">
-        <b>Редактор доски (PRO) ›</b>
-        <span>Создавай свои позиции и тренируйся против движка</span>
+        <b data-t="eCard">Редактор доски (PRO) ›</b>
+        <span data-t="eSub">Создавай свои позиции и тренируйся</span>
       </div>
     </div>
 
-    <!-- ВКЛАДКА 2: ИГРАТЬ (Выбор режима + Сама доска) -->
     <div id="v-play" class="view">
       <div id="playMenu" style="display:flex;flex-direction:column;gap:8px">
-        <div class="card" onclick="openM('botM')"><b>Против Бота (от 250 Эло)</b><span>Выбор персонажа или точного рейтинга</span></div>
-        <div class="card" onclick="launchGame('960')"><b>Шахматы 960 (Фишера)</b><span>Случайная стартовая расстановка</span></div>
-        <div class="card" onclick="launchGame('koth')"><b>Царь горы</b><span>Доведи короля в центр доски</span></div>
-        <div class="card" onclick="launchGame('local')"><b>На двоих (За одним экраном)</b><span>Классическая партия вдвоём</span></div>
-        <div class="card" style="border-color:var(--accent)" onclick="openM('netM')"><b>Онлайн / Bluetooth</b><span>Сыграть с другом по коду или BLE</span></div>
+        <div class="card" onclick="openM('botM')"><b data-t="mBot">Против Бота (от 250 Эло)</b><span>Выбор персонажа или точного рейтинга</span></div>
+        <div class="card" onclick="launchGame('960')"><b data-t="m960">Шахматы 960</b><span>Случайная стартовая расстановка</span></div>
+        <div class="card" onclick="launchGame('koth')"><b data-t="mKoth">Царь горы</b><span>Доведи короля в центр доски</span></div>
+        <div class="card" onclick="launchGame('local')"><b data-t="mLoc">На двоих</b><span>Классическая партия вдвоём</span></div>
+        <div class="card" style="border-color:var(--accent)" onclick="openM('netM')"><b data-t="mNet">Онлайн / Bluetooth</b><span>Сыграть с другом по коду или BLE</span></div>
       </div>
 
       <div id="arenaBox" style="display:none;flex-direction:column;gap:8px">
         <div class="pbar">
-          <div style="display:flex;align-items:center;gap:8px"><div class="av" id="oppAv">SF</div><div><b id="oppName" style="font-size:13px">Тимми (250)</b><div id="evalTxt" style="font-size:11px;color:#94a3b8">Оценка: 0.0</div></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="av" id="oppAv">SF</div><div><b id="oppName" style="font-size:13px">Тимми (250)</b><div id="evalTxt" style="font-size:11px;color:#94a3b8">0.0</div></div></div>
           <div class="clk" id="bClk">03:00</div>
         </div>
         <div id="cg-wrap"><div id="board" class="cg-wrap"></div></div>
@@ -54,34 +52,31 @@
           <div class="clk on" id="wClk">03:00</div>
         </div>
         <div style="display:flex;gap:6px">
-          <button class="btn-sm" style="flex:1" onclick="backToModes()">‹ Режимы</button>
-          <button class="btn-sm" style="flex:1" onclick="undoMv()">Назад</button>
-          <button class="btn-sm" style="flex:1" onclick="cg.toggleOrientation()">Разворот</button>
-          <button class="btn-sm" style="flex:1;background:var(--accent);color:#000;border:none" onclick="resetMatch()">Заново</button>
+          <button class="btn-sm" style="flex:1" onclick="backToModes()" data-t="back">‹ Режимы</button>
+          <button class="btn-sm" style="flex:1" onclick="undoMv()" data-t="undo">Назад</button>
+          <button class="btn-sm" style="flex:1" onclick="cg.toggleOrientation()" data-t="flip">Разворот</button>
+          <button class="btn-sm" style="flex:1;background:var(--accent);color:#000;border:none" onclick="resetMatch()" data-t="again">Заново</button>
         </div>
       </div>
     </div>
 
-    <!-- ВКЛАДКА 3: КУРСЫ -->
     <div id="v-courses" class="view">
       <div class="hero-box" style="padding:14px;text-align:left">
-        <b style="font-size:16px">Интерактивные курсы</b>
-        <p style="margin:4px 0 0">Нажмите на урок, чтобы отработать ход прямо на доске</p>
+        <b style="font-size:16px" data-t="courses">Курсы</b>
+        <p style="margin:4px 0 0" data-t="cSub">Изучай дебюты, гамбиты и тактику шаг за шагом</p>
       </div>
       <div id="courseList" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
 
-    <!-- ВКЛАДКА 4: ПРОФИЛЬ -->
     <div id="v-prof" class="view">
       <div class="hero-box" style="text-align:left">
-        <div class="row"><b style="font-size:16px">Профиль игрока</b><span class="pro-badge" style="display:inline-block" id="profBadge">FREE</span></div>
+        <div class="row"><b style="font-size:16px" data-t="prof">Профиль</b><span class="pro-badge" style="display:inline-block" id="profBadge">FREE</span></div>
         <div class="row" style="margin-top:12px"><span>Никнейм:</span><input id="nickIn" onchange="USER.name=this.value;saveUser();renderProf()"></div>
         <div id="profDetails" style="margin-top:12px;font-size:13px;color:#cbd5e1;line-height:1.6"></div>
       </div>
     </div>
   </div>
 
-  <!-- НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
   <nav class="nav-bottom">
     <div class="nav-inner">
       <button class="nav-item active" id="nav-home" onclick="goTab('home')"><span>🏠</span><span data-t="home">Главная</span></button>
@@ -91,13 +86,12 @@
     </div>
   </nav>
 
-  <!-- МОДАЛЬНЫЕ ОКНА -->
-  <div class="modal" id="botM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b>Выбор бота</b><button class="btn-sm" onclick="closeM()">✕</button></div><div id="botList" style="display:flex;flex-direction:column;gap:6px"></div><div class="row"><span>Точное Эло (100-3000):</span><input type="number" id="cElo" value="250" min="100" max="3000" style="width:80px"></div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="pickCustomElo()">Играть</button></div></div>
-  <div class="modal" id="proM" onclick="if(event.target===this)closeM()"><div class="sheet" style="border:1px solid var(--gold)"><div class="row"><b style="color:#fbbf24">FriedChess PRO • $2/мес</b><button class="btn-sm" onclick="closeM()">✕</button></div><p style="font-size:12px;color:#cbd5e1">• Золотой бейдж PRO и золотые фигуры<br>• Тёмная доска Obsidian<br>• Редактор шахматных позиций</p><input id="pCode" placeholder="Промокод (FRIED2027)"><button class="btn-sm" style="background:var(--gold);color:#000" onclick="buyPro()">Активировать</button></div></div>
-  <div class="modal" id="setM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b>Настройки</b><button class="btn-sm" onclick="closeM()">✕</button></div><div class="row"><span>Язык (37)</span><select id="lSel" onchange="setLanguage(this.value)"></select></div><div class="row"><span>Цвет фигур</span><select id="sSel" onchange="resetMatch()"><option value="white">Белые</option><option value="black">Чёрные</option><option value="rnd">Случайно</option></select></div><div class="row"><span>Доска</span><select id="bThm" onchange="setBoardThm(this.value)"><option value="brown">Classic Wood</option><option value="blue">Blue</option><option value="green">Emerald</option><option value="pro">Obsidian (PRO)</option></select></div><div class="row"><span>Золотые фигуры (PRO)</span><input type="checkbox" id="gPcs" onchange="toggleGold(this.checked)"></div><div class="row"><span>Звук</span><input type="checkbox" id="sfxOn" checked></div></div></div>
-  <div class="modal" id="netM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b>Мультиплеер</b><button class="btn-sm" onclick="closeM()">✕</button></div><button class="btn-sm" style="background:#2563eb" onclick="btConnect()">Bluetooth (BLE)</button><div id="btSt" style="font-size:11px;color:#94a3b8;text-align:center">Chrome Android</div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="p2pHost()">Создать код</button><div id="p2pId" style="font-size:12px;text-align:center">—</div><div class="row"><input id="p2pIn" placeholder="Код друга" style="flex:1"><button class="btn-sm" onclick="p2pJoin()">Войти</button></div></div></div>
+  <div class="modal" id="botM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b data-t="mBot">Выбор бота</b><button class="btn-sm" onclick="closeM()">✕</button></div><div id="botList" style="display:flex;flex-direction:column;gap:6px"></div><div class="row"><span>Эло (100-3000):</span><input type="number" id="cElo" value="250" min="100" max="3000" style="width:80px"></div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="pickCustomElo()" data-t="play">Играть</button></div></div>
+  <div class="modal" id="proM" onclick="if(event.target===this)closeM()"><div class="sheet" style="border:1px solid var(--cyan)"><div class="row"><b style="color:var(--cyan)">FriedChess PRO • $2/мес</b><button class="btn-sm" onclick="closeM()">✕</button></div><p style="font-size:12px;color:#cbd5e1">• Статус PRO в профиле<br>• Платиновые фигуры и тёмная доска<br>• Доступ к Редактору позиций</p><input id="pCode" placeholder="Введите промокод"><button class="btn-sm" style="background:var(--cyan);color:#000" onclick="buyPro()">Активировать</button></div></div>
+  <div class="modal" id="setM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b data-t="set">Настройки</b><button class="btn-sm" onclick="closeM()">✕</button></div><div class="row"><span data-t="lang">Язык</span><select id="lSel" onchange="setLanguage(this.value)"></select></div><div class="row"><span data-t="color">Цвет фигур</span><select id="sSel" onchange="resetMatch()"><option value="white">Белые</option><option value="black">Чёрные</option><option value="rnd">Случайно</option></select></div><div class="row"><span data-t="board">Доска</span><select id="bThm" onchange="setBoardThm(this.value)"><option value="brown">Classic Wood</option><option value="blue">Blue</option><option value="green">Emerald</option><option value="pro">Obsidian (PRO)</option></select></div><div class="row"><span>Фигуры PRO</span><input type="checkbox" id="gPcs" onchange="toggleGold(this.checked)"></div><div class="row"><span data-t="sound">Звук</span><input type="checkbox" id="sfxOn" checked></div></div></div>
+  <div class="modal" id="netM" onclick="if(event.target===this)closeM()"><div class="sheet"><div class="row"><b data-t="mNet">Мультиплеер</b><button class="btn-sm" onclick="closeM()">✕</button></div><button class="btn-sm" style="background:#2563eb" onclick="btConnect()">Bluetooth (BLE)</button><div id="btSt" style="font-size:11px;color:#94a3b8;text-align:center">Chrome Android</div><button class="btn-sm" style="background:var(--accent);color:#000" onclick="p2pHost()">Создать код</button><div id="p2pId" style="font-size:12px;text-align:center">—</div><div class="row"><input id="p2pIn" placeholder="Код друга" style="flex:1"><button class="btn-sm" onclick="p2pJoin()">Войти</button></div></div></div>
 
-  <script src="courses_data.js?v=1"></script>
-  <script type="module" src="main.js?v=1"></script>
+  <script src="courses_data.js?v=3"></script>
+  <script type="module" src="main.js?v=3"></script>
 </body>
 </html>
