@@ -180,15 +180,14 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'play' && inArena && (
-        <BoardArena mode={mode} timeCtrl={timeCtrl} bot={bot} courseIdx={courseIdx} userTier={user.tier} sfxEnabled={sfx} devAction={devAction} onBack={() => setInArena(false)} onWin={d => setUser(u => ({ ...u, wins: u.wins + 1, elo: u.elo + d }))} onCourseDone={i => setUser(u => ({ ...u, done_lessons: Array.from(new Set([...u.done_lessons, i])) }))} />
-      )}
-      {tab === 'courses' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          {UNIQUE_COURSES.map((c, idx) => <div key={c.id} style={box} onClick={() => { setCourseIdx(idx); setMode('course'); setInArena(true); setTab('play'); }}><b>{c.title} {user.done_lessons.includes(idx) ? '✅' : ''}</b><span style={{ fontSize: 12, opacity: 0.75 }}>{c.cat} • {c.hint}</span></div>)}
-        </div>
-      )}
+      {tab === 'play' && inArena && mode === 'online' && (
+  <OnlineArena user={user} countryFlag={country.flag} timeCtrlName={timeCtrl.name} sfxEnabled={sfx} onExit={() => setInArena(false)} onWin={d => setUser(u => ({ ...u, wins: u.wins + 1, elo: u.elo + d }))} />
+)}
 
+{tab === 'play' && inArena && mode !== 'online' && (
+  <BoardArena mode={mode} timeCtrl={timeCtrl} bot={bot} courseIdx={courseIdx} userTier={user.tier} sfxEnabled={sfx} devAction={devAction} onBack={() => setInArena(false)} onWin={d => setUser(u => ({ ...u, wins: u.wins + 1, elo: u.elo + d }))} onCourseDone={i => setUser(u => ({ ...u, done_lessons: Array.from(new Set([...u.done_lessons, i])) }))} />
+)}
+      
       {tab === 'prof' && (
         <div style={{ ...box, cursor: 'default', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <b>{country.flag} {user.username} ({user.tier.toUpperCase()})</b>
