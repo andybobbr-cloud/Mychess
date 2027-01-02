@@ -4,16 +4,16 @@ import { Chessground } from '@lichess-org/chessground';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
-import { playChessSound, GAME_VARIANTS, TIME_CONTROLS, BOTS } from '../data/gameData';
-import { UNIQUE_COURSES } from '../data/coursesUnique';
+import { playChessSound, GAME_VARIANTS, TIME_CONTROLS, UNIQUE_COURSES } from '../data/clubData';
 import { CoachModal } from './CoachModal';
 
 interface ArenaProps {
   mode: string;
   timeCtrl: typeof TIME_CONTROLS[0];
-  bot: { name: string; elo: number };
+  bot: { name: string; elo: number; country?: string };
   courseIdx: number;
   userTier: string;
+  sfxEnabled: boolean;
   onBack: () => void;
   onWin: (eloDelta: number) => void;
   onCourseDone: (idx: number) => void;
@@ -21,7 +21,7 @@ interface ArenaProps {
 }
 
 export const BoardArena: React.FC<ArenaProps> = ({
-  mode, timeCtrl, bot, courseIdx, userTier, onBack, onWin, onCourseDone, devAction
+  mode, timeCtrl, bot, courseIdx, userTier, sfxEnabled, onBack, onWin, onCourseDone, devAction
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const cgRef = useRef<any>(null);
@@ -33,15 +33,9 @@ export const BoardArena: React.FC<ArenaProps> = ({
   const [showCoach, setShowCoach] = useState(false);
   const [coachLiveMsg, setCoachLiveMsg] = useState('');
 
-  const getDests = (g: Chess) => {
-    const dests = new Map();
-    g.SQUARES.forEach(s => {
-      const ms = g.moves({ square: s, verbose: true });
-      if (ms.length) dests.set(s, ms.map(m => m.to));
-    });
-    return dests;
+  const sfx = (t: 'move' | 'capture' | 'check' | 'mate') => {
+    if (sfxEnabled) playChessSound(t);
   };
-
   const syncBoard = (lastMove?: [string, string]) => {
     const g = gameRef.current;
     setTurnColor(g.turn());
@@ -59,6 +53,14 @@ export const BoardArena: React.FC<ArenaProps> = ({
     });
   };
 
+  const checkDrawReason = (g: Chess) => {
+    if (mode === 'armageddon') return 'АРМАГЕДДОН: Ничья в пользу чёрных!';
+    if (g.isStalemate()) return 'НИЧЬЯ! Пат.';
+    if (g.isInsufficientMaterial()) return 'НИЧЬЯ! Недостаточность материала.';
+    if (g.isThreefoldRepetition()) return 'НИЧЬЯ! Троекратное повторение.';
+    return 'НИЧЬЯ! Правило 50 ходов.';
+  };
+
   const botMove = () => {
     const g = gameRef.current;
     if (g.isGameOver()) return;
@@ -68,12 +70,10 @@ export const BoardArena: React.FC<ArenaProps> = ({
     g.move(pick);
     setBSec(s => s + timeCtrl.inc);
     syncBoard([pick.from, pick.to]);
-    playChessSound(g.isCheckmate() ? 'mate' : g.inCheck() ? 'check' : pick.captured ? 'capture' : 'move');
-    setStatus(
-      g.isCheckmate() ? 'МАТ! Вы проиграли.' :
-      g.isStalemate() ? 'НИЧЬЯ! Пат.' :
-      g.isDraw() ? 'НИЧЬЯ!' : 'Ваш ход'
-    );
+    sfx(g.isCheckmate() ? 'mate' : g.inCheck() ? 'check' : pick.captured ? 'capture' : 'move');
+    if (g.isCheckmate()) setStatus('МАТ! Победа соперника.');
+    else if (g.isDraw()) setStatus(checkDrawReason(g));
+    else setStatus('Ваш ход');
   };
 
   const resetGame = () => {
@@ -87,8 +87,8 @@ export const BoardArena: React.FC<ArenaProps> = ({
       if (v && v.fen !== 'start') g.load(v.fen); else g.reset();
       setStatus('Ваш ход');
     }
-    setWSec(timeCtrl.sec);
-    setBSec(timeCtrl.sec);
+    setWSec(mode === 'armageddon' ? 300 : timeCtrl.sec);
+    setBSec(mode === 'armageddon' ? 240 : timeCtrl.sec);
     syncBoard();
   };
 
@@ -97,9 +97,9 @@ export const BoardArena: React.FC<ArenaProps> = ({
     const timer = setInterval(() => {
       if (gameRef.current.isGameOver()) return;
       if (turnColor === 'w') {
-        setWSec(s => { if (s <= 1) { setStatus('Время вышло! Победили чёрные.'); return 0; } return s - 1; });
+        setWSec(s => { if (s <= 1) { setStatus('Время истекло! Победили чёрные.'); return 0; } return s - 1; });
       } else {
-        setBSec(s => { if (s <= 1) { setStatus('Время вышло! Победили белые.'); onWin(10); return 0; } return s - 1; });
+        setBSec(s => { if (s <= 1) { setStatus('Время истекло! Победили белые.'); onWin(10); return 0; } return s - 1; });
       }
     }, 1000);
     return () => clearInterval(timer);
@@ -124,17 +124,17 @@ export const BoardArena: React.FC<ArenaProps> = ({
             if (mode === 'course') {
               const c = UNIQUE_COURSES[courseIdx] || UNIQUE_COURSES[0];
               if (c.sol === orig + dest) {
-                playChessSound('mate'); setStatus('Урок пройден! 🎉'); onCourseDone(courseIdx);
+                sfx('mate'); setStatus('Урок пройден! 🎉'); onCourseDone(courseIdx);
               } else {
                 setStatus('Неверно, попробуйте ещё раз!');
                 setTimeout(() => { g.undo(); syncBoard(); }, 450);
               }
               return;
             }
-            if (g.isCheckmate()) { playChessSound('mate'); setStatus('ПОБЕДА! МАТ!'); onWin(12); return; }
-            if (g.isDraw()) { playChessSound('check'); setStatus(g.isStalemate() ? 'НИЧЬЯ! Пат.' : 'НИЧЬЯ!'); return; }
-            playChessSound(g.inCheck() ? 'check' : mv.captured ? 'capture' : 'move');
-            if (mode !== 'local') { setStatus('Бот думает...'); setTimeout(botMove, 320); }
+            if (g.isCheckmate()) { sfx('mate'); setStatus('ПОБЕДА! МАТ!'); onWin(12); return; }
+            if (g.isDraw()) { sfx('check'); setStatus(checkDrawReason(g)); return; }
+            sfx(g.inCheck() ? 'check' : mv.captured ? 'capture' : 'move');
+            if (mode !== 'local') { setStatus('Расчёт варианта...'); setTimeout(botMove, 320); }
           }
         }
       },
@@ -149,7 +149,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
       for (const sq of ['d4', 'e4', 'd5', 'e5', 'c4', 'f4']) {
         if (!gameRef.current.get(sq as any)) {
           gameRef.current.put({ type: 'q', color: 'w' }, sq as any);
-          syncBoard(); playChessSound('mate'); break;
+          syncBoard(); sfx('mate'); break;
         }
       }
     } else if (devAction === 'wipe') {
@@ -166,13 +166,13 @@ export const BoardArena: React.FC<ArenaProps> = ({
     if (!ms.length) return;
     const best = ms.find(m => m.captured) || ms[0];
     cgRef.current?.set({ drawable: { shapes: [{ orig: best.from, dest: best.to, brush: 'purple' }] } });
-    setStatus(`💡 Подсказка ULTRA: ${best.from} → ${best.to}`);
+    setStatus(`💡 Радар ULTRA: ${best.from} → ${best.to}`);
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#261a12', border: '1px solid rgba(212,175,55,0.28)', padding: '8px 12px', borderRadius: '10px' }}>
-        <div><b>{mode === 'local' ? 'Игрок 2' : `${bot.name} (${bot.elo})`}</b><div style={{ fontSize: '11px', opacity: 0.75 }}>{mode.toUpperCase()} • {timeCtrl.name}</div></div>
+        <div><b>{mode === 'local' ? 'Очный соперник' : `${bot.country || '♟️'} ${bot.name} (${bot.elo})`}</b><div style={{ fontSize: '11px', opacity: 0.75 }}>{mode.toUpperCase()} • {timeCtrl.name}</div></div>
         <div style={{ background: turnColor === 'b' ? '#d4af37' : '#1a120b', color: turnColor === 'b' ? '#1a120b' : '#8c7a6b', padding: '4px 10px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 800 }}>
           {timeCtrl.id === 'inf' ? '∞' : `${Math.floor(bSec / 60)}:${String(bSec % 60).padStart(2, '0')}`}
         </div>
@@ -192,7 +192,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
         <button onClick={onBack} style={{ background: '#3b281c', color: '#f5efe6', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>‹ Режимы</button>
         <button onClick={() => setShowCoach(true)} style={{ background: '#9a702c', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 700 }}>🎓 Тренер</button>
-        <button onClick={() => { gameRef.current.undo(); gameRef.current.undo(); syncBoard(); }} style={{ background: '#3b281c', color: '#f5efe6', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>Назад</button>
+        <button onClick={() => { gameRef.current.undo(); gameRef.current.undo(); syncBoard(); }} style={{ background: '#3b281c', color: '#f5efe6', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>Отмена</button>
         <button onClick={resetGame} style={{ background: '#d4af37', color: '#1a120b', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 800 }}>Заново</button>
       </div>
 
@@ -212,3 +212,12 @@ export const BoardArena: React.FC<ArenaProps> = ({
     </div>
   );
 };
+
+  const getDests = (g: Chess) => {
+    const dests = new Map();
+    g.SQUARES.forEach(s => {
+      const ms = g.moves({ square: s, verbose: true });
+      if (ms.length) dests.set(s, ms.map(m => m.to));
+    });
+    return dests;
+  };
