@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>FriedChess</title>
+    <script>
+      window.addEventListener('error', function(e) {
+        var r = document.getElementById('root');
+        if (r) r.innerHTML = '<div style="padding:20px;color:#fca5a5;font-family:monospace;"><b>JS Error:</b> ' + e.message + '<br/>' + (e.filename || '') + ':' + (e.lineno || '') + '</div>';
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        var r = document.getElementById('root');
+        if (r) r.innerHTML = '<div style="padding:20px;color:#fca5a5;font-family:monospace;"><b>Promise Error:</b> ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>';
+      });
+    </script>
   </head>
   <body>
     <div id="root" style="padding:20px;color:#d4af37;font-family:Georgia,serif;">Загрузка клуба FriedChess...</div>
