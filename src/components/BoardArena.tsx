@@ -102,14 +102,20 @@ export const BoardArena: React.FC<ArenaProps> = ({
   };
 
   const resetGame = () => {
+    const resetGame = () => {
     const g = gameRef.current;
-    if (mode === 'course') {
-      const c = UNIQUE_COURSES[courseIdx] || UNIQUE_COURSES[0];
-      g.load(c.fen);
-      setStatus(c.hint);
-    } else {
-      const v = GAME_VARIANTS.find(x => x.id === mode);
-      if (v && v.fen !== 'start') g.load(v.fen); else g.reset();
+    try {
+      if (mode === 'course') {
+        const c = UNIQUE_COURSES[courseIdx] || UNIQUE_COURSES[0];
+        g.load(c.fen);
+        setStatus(c.hint);
+      } else {
+        const v = GAME_VARIANTS.find(x => x.id === mode);
+        if (v && v.fen !== 'start') g.load(v.fen); else g.reset();
+        setStatus('Ваш ход');
+      }
+    } catch {
+      g.reset();
       setStatus('Ваш ход');
     }
     setWSec(mode === 'armageddon' ? 300 : timeCtrl.sec);
@@ -118,7 +124,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
     setBotBubble('Удачи в партии!');
     syncBoard();
   };
-
+  
   useEffect(() => {
     if (timeCtrl.id === 'inf' || mode === 'course' || mode === 'editor') return;
     const timer = setInterval(() => {
