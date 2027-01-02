@@ -133,12 +133,22 @@ export const BoardArena: React.FC<ArenaProps> = ({
     return () => clearInterval(timer);
   }, [turnColor, timeCtrl, mode]);
 
-      } else if (devAction === 'wipe') {
+  useEffect(() => {
+    if (devAction === 'queen') {
+      for (const sq of ['d4', 'e4', 'd5', 'e5', 'c4', 'f4']) {
+        if (!gameRef.current.get(sq as any)) {
+          gameRef.current.put({ type: 'q', color: 'w' }, sq as any);
+          syncBoard(); sfx('mate'); break;
+        }
+      }
+    } else if (devAction === 'wipe') {
       SQUARES.forEach(s => {
         const p = gameRef.current.get(s);
         if (p && p.color === 'b' && p.type !== 'k') gameRef.current.remove(s);
       });
       syncBoard();
+    }
+  }, [devAction]);
   }
           after: (orig: any, dest: any) => {
             if (mode === 'editor') return;
