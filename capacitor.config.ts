@@ -3,10 +3,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.friedrich.friedchess',
   appName: 'FriedChess',
-  webDir: 'dist',
-  server: {
-    androidScheme: 'https'
-  }
+  webDir: 'dist'
 };
 
 export default config;
