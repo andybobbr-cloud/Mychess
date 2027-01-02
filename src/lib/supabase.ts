@@ -81,6 +81,61 @@ export const supabase = {
   }
 };
 
+export const matchApi = {
+  async findOrCreateMatch(user: { id: string; username: string; elo: number }, flag: string, timeCtrl: string) {
+    const res = await fetch(
+      `${URL_STR}/rest/v1/online_matches?status=eq.waiting&white_id=neq.${encodeURIComponent(user.id)}&order=updated_at.desc&limit=1`,
+      { headers }
+    );
+    const waiting = await res.json();
+    if (Array.isArray(waiting) && waiting.length > 0) {
+      const room = waiting[0];
+      const upd = await fetch(`${URL_STR}/rest/v1/online_matches?id=eq.${room.id}`, {
+        method: 'PATCH',
+        headers: { ...headers, 'Prefer': 'return=representation' },
+        body: JSON.stringify({
+          black_id: user.id,
+          black_name: user.username,
+          black_flag: flag,
+          black_elo: user.elo,
+          status: 'playing'
+        })
+      });
+      const joined = await upd.json();
+      return { room: joined[0] || room, myColor: 'black' as const };
+    }
+
+    const cr = await fetch(`${URL_STR}/rest/v1/online_matches`, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'return=representation' },
+      body: JSON.stringify({
+        white_id: user.id,
+        white_name: user.username,
+        white_flag: flag,
+        white_elo: user.elo,
+        time_control: timeCtrl,
+        status: 'waiting'
+      })
+    });
+    const created = await cr.json();
+    return { room: created[0], myColor: 'white' as const };
+  },
+
+  async getMatch(matchId: string) {
+    const r = await fetch(`${URL_STR}/rest/v1/online_matches?id=eq.${matchId}`, { headers });
+    const d = await r.json();
+    return Array.isArray(d) ? d[0] : null;
+  },
+
+  async pushMove(matchId: string, fen: string, lastMove: string, nextTurn: 'w' | 'b', status = 'playing', winner?: string) {
+    await fetch(`${URL_STR}/rest/v1/online_matches?id=eq.${matchId}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ fen, last_move: lastMove, turn: nextTurn, status, winner, updated_at: new Date().toISOString() })
+    });
+  }
+};
+
 export interface UserProfile {
   id: string;
   username: string;
