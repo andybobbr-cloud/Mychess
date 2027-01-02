@@ -32,6 +32,25 @@ export const BoardArena: React.FC<ArenaProps> = ({
   const [turnColor, setTurnColor] = useState<'w' | 'b'>('w');
   const [showCoach, setShowCoach] = useState(false);
   const [coachLiveMsg, setCoachLiveMsg] = useState('');
+  const [botBubble, setBotBubble] = useState('Удачи в партии!');
+  const [evalPct, setEvalPct] = useState(50);
+
+  const updateEvalAndMood = (g: Chess, playerJustMoved: boolean, wasCapture: boolean) => {
+    const vals: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    let score = 0;
+    g.board().forEach(row => row.forEach(sq => {
+      if (sq) score += sq.color === 'w' ? vals[sq.type] : -vals[sq.type];
+    }));
+    const pct = Math.min(92, Math.max(8, 50 + score * 4));
+    setEvalPct(pct);
+
+    if (playerJustMoved) {
+      if (g.inCheck()) setBotBubble('😱 Ого! Неожиданный шах...');
+      else if (wasCapture) setBotBubble('😠 Хитрый размен! Сейчас отвечу.');
+      else if (score >= 4) setBotBubble('😰 Ты сильно давишь по материалу...');
+      else setBotBubble('🤔 Интересный план, дай подумать.');
+    }
+  };
 
   const sfx = (t: 'move' | 'capture' | 'check' | 'mate') => {
     if (sfxEnabled) playChessSound(t);
