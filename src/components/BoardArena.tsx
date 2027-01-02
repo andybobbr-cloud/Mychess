@@ -40,7 +40,6 @@ export const BoardArena: React.FC<ArenaProps> = ({
   };
 
   const getDests = (g: Chess) => {
-    const getDests = (g: Chess) => {
     const dests = new Map();
     SQUARES.forEach(s => {
       const ms = g.moves({ square: s, verbose: true });
@@ -134,22 +133,13 @@ export const BoardArena: React.FC<ArenaProps> = ({
   }, [turnColor, timeCtrl, mode]);
 
   useEffect(() => {
-    if (devAction === 'queen') {
-      for (const sq of ['d4', 'e4', 'd5', 'e5', 'c4', 'f4']) {
-        if (!gameRef.current.get(sq as any)) {
-          gameRef.current.put({ type: 'q', color: 'w' }, sq as any);
-          syncBoard(); sfx('mate'); break;
-        }
-      }
-    } else if (devAction === 'wipe') {
-      SQUARES.forEach(s => {
-        const p = gameRef.current.get(s);
-        if (p && p.color === 'b' && p.type !== 'k') gameRef.current.remove(s);
-      });
-      syncBoard();
-    }
-  }, [devAction]);
-  }
+    if (!boardRef.current) return;
+    cgRef.current = Chessground(boardRef.current, {
+      animation: { enabled: true, duration: 250 },
+      movable: {
+        free: false,
+        color: 'white',
+        events: {
           after: (orig: any, dest: any) => {
             if (mode === 'editor') return;
             const g = gameRef.current;
@@ -191,7 +181,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
         }
       }
     } else if (devAction === 'wipe') {
-      gameRef.current.SQUARES.forEach(s => {
+      SQUARES.forEach(s => {
         const p = gameRef.current.get(s);
         if (p && p.color === 'b' && p.type !== 'k') gameRef.current.remove(s);
       });
