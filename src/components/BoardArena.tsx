@@ -190,14 +190,28 @@ export const BoardArena: React.FC<ArenaProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#261a12', border: '1px solid rgba(212,175,55,0.28)', padding: '8px 12px', borderRadius: '10px' }}>
-        <div><b>{mode === 'local' ? 'Очный соперник' : `${bot.country || '♟️'} ${bot.name} (${bot.elo})`}</b><div style={{ fontSize: '11px', opacity: 0.75 }}>{mode.toUpperCase()} • {timeCtrl.name}</div></div>
-        <div style={{ background: turnColor === 'b' ? '#d4af37' : '#1a120b', color: turnColor === 'b' ? '#1a120b' : '#8c7a6b', padding: '4px 10px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 800 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#261a12', border: '1px solid #8c6239', padding: '10px 12px', borderRadius: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ width: 42, height: 42, borderRadius: 12, background: '#3b281c', border: '2px solid #d4af37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
+            {mode === 'local' ? '👤' : (bot.country || '♟️')}
+          </div>
+          <div>
+            <b style={{ fontSize: 14 }}>{mode === 'local' ? 'Очный соперник' : `${bot.name} (${bot.elo})`}</b>
+            <div style={{ fontSize: 11, color: '#e6c27a', background: '#1a120b', padding: '2px 8px', borderRadius: 8, marginTop: 3 }}>
+              💬 {botBubble}
+            </div>
+          </div>
+        </div>
+        <div style={{ background: turnColor === 'b' ? '#d4af37' : '#1a120b', color: turnColor === 'b' ? '#1a120b' : '#8c7a6b', padding: '6px 10px', borderRadius: '8px', fontFamily: 'monospace', fontWeight: 900, fontSize: 15 }}>
           {timeCtrl.id === 'inf' ? '∞' : `${Math.floor(bSec / 60)}:${String(bSec % 60).padStart(2, '0')}`}
         </div>
       </div>
 
-      <div style={{ width: '100%', aspectRatio: '1/1', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.6)', border: '2px solid #d4af37' }}>
+      <div className="eval-bar-wrap">
+        <div className="eval-bar-fill" style={{ width: `${evalPct}%` }} />
+      </div>
+
+      <div className="checkmate-board-3d" style={{ width: '100%', aspectRatio: '1/1' }}>
         <div ref={boardRef} style={{ width: '100%', height: '100%' }} />
       </div>
 
@@ -232,11 +246,3 @@ export const BoardArena: React.FC<ArenaProps> = ({
   );
 };
 
-  const getDests = (g: Chess) => {
-    const dests = new Map();
-    g.SQUARES.forEach(s => {
-      const ms = g.moves({ square: s, verbose: true });
-      if (ms.length) dests.set(s, ms.map(m => m.to));
-    });
-    return dests;
-  };
