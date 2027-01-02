@@ -6,3 +6,27 @@ cg-board { width: 100% !important; height: 100% !important; }
 cg-board piece.white { filter: drop-shadow(0 2px 3px rgba(0,0,0,0.9)) brightness(1.1) !important; }
 cg-board piece.black { filter: brightness(0.15) contrast(2.4) drop-shadow(0 0 1.5px #ffffff) !important; }
 cg-board square.check { background: radial-gradient(ellipse at center, rgba(220,38,38,0.95) 0%, rgba(127,29,29,0.9) 100%) !important; }
+/* 3D-эффект доски в стиле Checkmate */
+.checkmate-board-3d {
+  border-radius: 14px;
+  border: 3px solid #8c6239;
+  border-bottom: 12px solid #4a2e1b;
+  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.75), inset 0 0 12px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+/* Полоска оценки позиции (Eval Bar) */
+.eval-bar-wrap {
+  width: 100%;
+  height: 8px;
+  background: #1c130d;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+.eval-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f5efe6, #d4af37);
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
