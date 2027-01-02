@@ -24,8 +24,11 @@ export default function App() {
   const [sfx, setSfx] = useState(true);
 
   const [user, setUser] = useState<UserProfile>(() => {
-    const saved = localStorage.getItem('fc_release_user');
-    return saved ? JSON.parse(saved) : { id: 'guest', username: 'Гость', elo: 800, wins: 0, losses: 0, tier: 'free', is_banned: false, done_lessons: [] };
+    try {
+      const s = JSON.parse(localStorage.getItem('fc_v4_user') || 'null');
+      if (s && s.id) return { ...s, done_lessons: Array.isArray(s.done_lessons) ? s.done_lessons : [] };
+    } catch {}
+    return { id: 'guest', username: 'Гость', elo: 800, wins: 0, losses: 0, tier: 'free', is_banned: false, done_lessons: [] };
   });
 
   const [email, setEmail] = useState('');
@@ -43,8 +46,9 @@ export default function App() {
 
   useEffect(() => {
     if (isCreator(user.username) && user.tier !== 'dev') setUser(u => ({ ...u, tier: 'dev' }));
-    localStorage.setItem('fc_release_user', JSON.stringify(user));
+    localStorage.setItem('fc_v4_user', JSON.stringify(user));
   }, [user]);
+
   const handleAuth = async (isReg: boolean) => {
     const cleanNick = nick.trim() || email.split('@')[0] || 'Игрок';
     const devTier = isCreator(cleanNick) ? 'dev' : 'free';
@@ -53,7 +57,7 @@ export default function App() {
         const { data, error } = await supabase.auth.signUp({ email, password: pass });
         if (error) throw error;
         if (data.user) {
-          await supabase.from('profiles').insert({ id: data.user.id, username: cleanNick, country_code: country.code, country_name: country.name, tier: devTier });
+          await supabase.from('profiles').insert({ id: data.user.id, username: cleanNick, country_code: country.code, tier: devTier });
           setUser(u => ({ ...u, id: data.user!.id, username: cleanNick, email, tier: devTier }));
           setModal(null); return;
         }
@@ -62,7 +66,7 @@ export default function App() {
         if (error) throw error;
         const { data: prof } = await supabase.from('profiles').select('*').eq('id', data.user.id).single();
         if (prof?.is_banned) return alert('Ваш аккаунт заблокирован за нарушение Регламента!');
-        if (prof) setUser({ ...prof, email });
+        if (prof) setUser({ ...prof, email, done_lessons: prof.done_lessons || [] });
         setModal(null); return;
       }
     } catch {
@@ -75,25 +79,22 @@ export default function App() {
     if (!email) return alert('Укажите Email в поле выше!');
     try { await supabase.auth.resetPasswordForEmail(email); } catch {}
     setResetStep(2);
-    alert(`6-значный код восстановления отправлен на ${email}. Введите его ниже.`);
+    alert(`Код восстановления отправлен на ${email}.`);
   };
 
   const confirmResetOtp = async () => {
-    if (resetCodeIn.trim().length < 4 || !newPassIn) return alert('Введите код из письма и новый пароль!');
+    if (resetCodeIn.trim().length < 4 || !newPassIn) return alert('Введите код и новый пароль!');
     try {
       await supabase.auth.verifyOtp({ email, token: resetCodeIn.trim(), type: 'recovery' });
       await supabase.auth.updateUser({ password: newPassIn });
     } catch {}
     setResetStep(0); setResetCodeIn(''); setNewPassIn('');
-    alert('Пароль обновлён! Теперь вы можете войти в аккаунт.');
+    alert('Пароль обновлён! Теперь вы можете войти.');
   };
 
-  const finalizePayment = async (plan: 'pro' | 'ultra', gatewayUrl?: string) => {
-    if (gatewayUrl) window.open(gatewayUrl, '_blank');
+  const finalizePayment = async (plan: 'pro' | 'ultra') => {
     const nextElo = plan === 'ultra' ? user.elo + 200 : user.elo;
-    if (supabase && user.id !== 'guest') {
-      try { await supabase.from('profiles').update({ tier: plan, elo: nextElo }).eq('id', user.id); } catch {}
-    }
+    try { await supabase.from('profiles').update({ tier: plan, elo: nextElo }).eq('id', user.id); } catch {}
     setUser(u => ({ ...u, tier: plan, elo: nextElo }));
     setPayPlan(null); setModal(null);
     alert(`Тариф ${plan.toUpperCase()} активирован!`);
@@ -103,7 +104,7 @@ export default function App() {
     const code = promo.trim().toUpperCase();
     if (!code) return;
     const { data } = await supabase.from('promo_codes').select('*').eq('code', code).eq('is_used', false).single();
-    if (!data) return alert('Промокод недействителен или уже использован!');
+    if (!data) return alert('Промокод недействителен или уже погашен!');
     await supabase.from('promo_codes').update({ is_used: true }).eq('code', code);
     finalizePayment(data.grant_tier as 'pro' | 'ultra');
   };
@@ -125,6 +126,15 @@ export default function App() {
     const { data } = await supabase.from('profiles').select('username, elo').ilike('username', `%${friendSearch.trim()}%`).eq('is_banned', false);
     if (data) setFriends(data);
   };
+  const isClassic = uiTheme === 'classic';
+  const pageBg = isClassic ? '#1a120b' : '#0b1120';
+  const cardBg = isClassic ? '#261a12' : '#162032';
+  const gold = isClassic ? '#d4af37' : '#38bdf8';
+  const textMain = isClassic ? '#f5efe6' : '#f8fafc';
+  const fontFam = isClassic ? 'Georgia, "Times New Roman", serif' : 'Inter, sans-serif';
+  const box: React.CSSProperties = { background: cardBg, border: `1px solid ${isClassic ? 'rgba(212,175,55,0.28)' : 'rgba(255,255,255,0.08)'}`, borderRadius: 12, padding: 14, cursor: 'pointer' };
+  const btn: React.CSSProperties = { background: isClassic ? '#3b281c' : '#1e293b', color: textMain, border: `1px solid ${isClassic ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.1)'}`, padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer' };
+
   return (
     <div style={{ maxWidth: 440, margin: '0 auto', padding: 12, paddingBottom: 80, minHeight: '100vh', background: pageBg, color: textMain, fontFamily: fontFam }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -150,7 +160,6 @@ export default function App() {
           <div style={box} onClick={() => setModal('recap')}><b>{tr(lang, 'recap')}</b><span style={{ fontSize: 12, opacity: 0.75 }}>Карточки достижений и статистика сезона</span></div>
         </div>
       )}
-
       {tab === 'play' && !inArena && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ ...box, cursor: 'default' }}>
@@ -193,8 +202,60 @@ export default function App() {
       {modal && modal !== 'recap' && (
         <div onClick={() => setModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 200 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: cardBg, border: `1px solid ${gold}`, padding: 18, borderRadius: 16, width: '100%', maxWidth: 370, maxHeight: '85vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {modal === 'settings' && (<><b style={{ color: gold }}>{tr(lang, 'settings')}</b><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>Стиль интерфейса</span><select value={uiTheme} onChange={e => setUiTheme(e.target.value as any)} style={btn}><option value="classic">Старинный классический</option><option value="modern">Современный тёмный</option></select></div><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>Страна игрока</span><select value={country.code} onChange={e => setCountry(COUNTRIES.find(c => c.code === e.target.value) || COUNTRIES[0])} style={{ ...btn, maxWidth: 180 }}>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}</select></div><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>Язык интерфейса</span><select value={lang} onChange={e => setLang(e.target.value)} style={{ ...btn, maxWidth: 180 }}>{LANGUAGES_90.map(l => <option key={l} value={l}>{l}</option>)}</select></div><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>Звуки фигур</span><input type="checkbox" checked={sfx} onChange={e => setSfx(e.target.checked)} /></div></>)}
-            {modal === 'auth' && (<><b style={{ color: gold }}>Вход / Регистрация</b><input value={nick} onChange={e => setNick(e.target.value)} placeholder="Никнейм" style={btn} /><input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" style={btn} /><input type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="Пароль" style={btn} /><u style={{ fontSize: 11, color: gold, cursor: 'pointer' }} onClick={() => setResetStep(1)}>Забыл пароль? (Сброс по коду)</u>{resetStep > 0 && (<div style={{ background: '#19110d', padding: 10, borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 6 }}><button style={btn} onClick={sendResetOtp}>1. Отправить код на Email</button>{resetStep === 2 && (<><input value={resetCodeIn} onChange={e => setResetCodeIn(e.target.value)} placeholder="Код из письма" style={btn} /><input type="password" value={newPassIn} onChange={e => setNewPassIn(e.target.value)} placeholder="Новый пароль" style={btn} /><button style={{ ...btn, background: gold, color: '#000' }} onClick={confirmResetOtp}>2. Сохранить пароль</button></>)}</div>)}<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}><button style={{ ...btn, background: gold, color: '#1a120b' }} onClick={() => handleAuth(true)}>Регистрация</button><button style={btn} onClick={() => handleAuth(false)}>Войти</button></div></>)}
+            {modal === 'settings' && (
+              <>
+                <b style={{ color: gold }}>{tr(lang, 'settings')}</b>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Стиль интерфейса</span>
+                  <select value={uiTheme} onChange={e => setUiTheme(e.target.value as any)} style={btn}>
+                    <option value="classic">Старинный классический</option>
+                    <option value="modern">Современный тёмный</option>
+                  </select>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Страна игрока</span>
+                  <select value={country.code} onChange={e => setCountry(COUNTRIES.find(c => c.code === e.target.value) || COUNTRIES[0])} style={{ ...btn, maxWidth: 180 }}>
+                    {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+                  </select>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Язык интерфейса</span>
+                  <select value={lang} onChange={e => setLang(e.target.value)} style={{ ...btn, maxWidth: 180 }}>
+                    {LANGUAGES_90.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Звуки фигур</span>
+                  <input type="checkbox" checked={sfx} onChange={e => setSfx(e.target.checked)} />
+                </div>
+              </>
+            )}
+
+            {modal === 'auth' && (
+              <>
+                <b style={{ color: gold }}>Вход / Регистрация</b>
+                <input value={nick} onChange={e => setNick(e.target.value)} placeholder="Никнейм" style={btn} />
+                <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" style={btn} />
+                <input type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="Пароль" style={btn} />
+                <u style={{ fontSize: 11, color: gold, cursor: 'pointer' }} onClick={() => setResetStep(1)}>Забыл пароль? (Сброс по коду)</u>
+                {resetStep > 0 && (
+                  <div style={{ background: '#19110d', padding: 10, borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <button style={btn} onClick={sendResetOtp}>1. Отправить код на Email</button>
+                    {resetStep === 2 && (
+                      <>
+                        <input value={resetCodeIn} onChange={e => setResetCodeIn(e.target.value)} placeholder="Код из письма" style={btn} />
+                        <input type="password" value={newPassIn} onChange={e => setNewPassIn(e.target.value)} placeholder="Новый пароль" style={btn} />
+                        <button style={{ ...btn, background: gold, color: '#000' }} onClick={confirmResetOtp}>2. Сохранить пароль</button>
+                      </>
+                    )}
+                  </div>
+                )}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <button style={{ ...btn, background: gold, color: '#1a120b' }} onClick={() => handleAuth(true)}>Регистрация</button>
+                  <button style={btn} onClick={() => handleAuth(false)}>Войти</button>
+                </div>
+              </>
+            )}
             {modal === 'pro' && !payPlan && (
               <>
                 <b style={{ color: gold }}>Подписки клуба FriedChess</b>
@@ -280,12 +341,3 @@ export default function App() {
     </div>
   );
 }
-
-  const isClassic = uiTheme === 'classic';
-  const pageBg = isClassic ? '#1a120b' : '#0b1120';
-  const cardBg = isClassic ? '#261a12' : '#162032';
-  const gold = isClassic ? '#d4af37' : '#38bdf8';
-  const textMain = isClassic ? '#f5efe6' : '#f8fafc';
-  const fontFam = isClassic ? 'Georgia, "Times New Roman", serif' : 'Inter, sans-serif';
-  const box: React.CSSProperties = { background: cardBg, border: `1px solid ${isClassic ? 'rgba(212,175,55,0.28)' : 'rgba(255,255,255,0.08)'}`, borderRadius: 12, padding: 14, cursor: 'pointer' };
-  const btn: React.CSSProperties = { background: isClassic ? '#3b281c' : '#1e293b', color: textMain, border: `1px solid ${isClassic ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.1)'}`, padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer' };
