@@ -35,25 +35,30 @@ export const BoardArena: React.FC<ArenaProps> = ({
   const [botBubble, setBotBubble] = useState('Удачи в партии!');
   const [evalPct, setEvalPct] = useState(50);
 
-  const updateEvalAndMood = (g: Chess, playerJustMoved: boolean, wasCapture: boolean) => {
-    const vals: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-    let score = 0;
-    g.board().forEach(row => row.forEach(sq => {
-      if (sq) score += sq.color === 'w' ? vals[sq.type] : -vals[sq.type];
-    }));
-    const pct = Math.min(92, Math.max(8, 50 + score * 4));
-    setEvalPct(pct);
-
-    if (playerJustMoved) {
-      if (g.inCheck()) setBotBubble('😱 Ого! Неожиданный шах...');
-      else if (wasCapture) setBotBubble('😠 Хитрый размен! Сейчас отвечу.');
-      else if (score >= 4) setBotBubble('😰 Ты сильно давишь по материалу...');
-      else setBotBubble('🤔 Интересный план, дай подумать.');
-    }
-  };
-
   const sfx = (t: 'move' | 'capture' | 'check' | 'mate') => {
     if (sfxEnabled) playChessSound(t);
+  };
+
+  const getDests = (g: Chess) => {
+    const dests = new Map();
+    g.SQUARES.forEach(s => {
+      const ms = g.moves({ square: s, verbose: true });
+      if (ms.length) dests.set(s, ms.map(m => m.to));
+    });
+    return dests;
+  };
+
+  const updateEvalAndMood = (g: Chess, playerMoved: boolean, wasCap: boolean) => {
+    const vals: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    let score = 0;
+    g.board().forEach(r => r.forEach(sq => { if (sq) score += sq.color === 'w' ? vals[sq.type] : -vals[sq.type]; }));
+    setEvalPct(Math.min(92, Math.max(8, 50 + score * 4)));
+    if (playerMoved) {
+      if (g.inCheck()) setBotBubble('😱 Неожиданный шах!');
+      else if (wasCap) setBotBubble('😠 Хитрый размен...');
+      else if (score >= 4) setBotBubble('😰 Ты сильно давишь!');
+      else setBotBubble('🤔 Интересный план.');
+    }
   };
   const syncBoard = (lastMove?: [string, string]) => {
     const g = gameRef.current;
@@ -89,6 +94,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
     g.move(pick);
     setBSec(s => s + timeCtrl.inc);
     syncBoard([pick.from, pick.to]);
+    updateEvalAndMood(g, false, !!pick.captured);
     sfx(g.isCheckmate() ? 'mate' : g.inCheck() ? 'check' : pick.captured ? 'capture' : 'move');
     if (g.isCheckmate()) setStatus('МАТ! Победа соперника.');
     else if (g.isDraw()) setStatus(checkDrawReason(g));
@@ -108,6 +114,8 @@ export const BoardArena: React.FC<ArenaProps> = ({
     }
     setWSec(mode === 'armageddon' ? 300 : timeCtrl.sec);
     setBSec(mode === 'armageddon' ? 240 : timeCtrl.sec);
+    setEvalPct(50);
+    setBotBubble('Удачи в партии!');
     syncBoard();
   };
 
@@ -139,6 +147,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
             if (!mv) return;
             setWSec(s => s + timeCtrl.inc);
             syncBoard([orig, dest]);
+            updateEvalAndMood(g, true, !!mv.captured);
 
             if (mode === 'course') {
               const c = UNIQUE_COURSES[courseIdx] || UNIQUE_COURSES[0];
@@ -245,4 +254,3 @@ export const BoardArena: React.FC<ArenaProps> = ({
     </div>
   );
 };
-
