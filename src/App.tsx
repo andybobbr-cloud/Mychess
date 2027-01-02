@@ -169,7 +169,13 @@ export default function App() {
               {TIME_CONTROLS.map(tc => <button key={tc.id} onClick={() => setTimeCtrl(tc)} style={{ ...btn, padding: '6px 4px', fontSize: 11, background: timeCtrl.id === tc.id ? gold : undefined, color: timeCtrl.id === tc.id ? '#1a120b' : textMain }}>{tc.name}</button>)}
             </div>
           </div>
-          <div style={box} onClick={() => setModal('bots')}><b>♟️ Соперник: {bot.country} {bot.name} ({bot.elo} Эло)</b><span style={{ fontSize: 12, opacity: 0.75 }}>Мастера клуба и Легенды шахмат</span></div>
+          <div style={box} onClick={() => setModal('bots')}><b><button
+  onClick={() => { if (user.id === 'guest') { setModal('auth'); return; } setMode('online'); setInArena(true); }}
+  style={{ width: '100%', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#042f2e', border: 'none', padding: 14, borderRadius: 12, fontSize: 15, fontWeight: 900, cursor: 'pointer' }}
+>
+  🌐 НАЙТИ ЖИВОГО СОПЕРНИКА (ОНЛАЙН)
+</button>
+            ♟️ Соперник: {bot.country} {bot.name} ({bot.elo} Эло)</b><span style={{ fontSize: 12, opacity: 0.75 }}>Мастера клуба и Легенды шахмат</span></div>
           {GAME_VARIANTS.map(v => <div key={v.id} style={box} onClick={() => { if (user.id === 'guest') { setModal('auth'); return; } setMode(v.id); setInArena(true); }}><b>{v.name}</b><span style={{ fontSize: 12, opacity: 0.75 }}>{v.desc}</span></div>)}
         </div>
       )}
@@ -177,7 +183,6 @@ export default function App() {
       {tab === 'play' && inArena && (
         <BoardArena mode={mode} timeCtrl={timeCtrl} bot={bot} courseIdx={courseIdx} userTier={user.tier} sfxEnabled={sfx} devAction={devAction} onBack={() => setInArena(false)} onWin={d => setUser(u => ({ ...u, wins: u.wins + 1, elo: u.elo + d }))} onCourseDone={i => setUser(u => ({ ...u, done_lessons: Array.from(new Set([...u.done_lessons, i])) }))} />
       )}
-
       {tab === 'courses' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
           {UNIQUE_COURSES.map((c, idx) => <div key={c.id} style={box} onClick={() => { setCourseIdx(idx); setMode('course'); setInArena(true); setTab('play'); }}><b>{c.title} {user.done_lessons.includes(idx) ? '✅' : ''}</b><span style={{ fontSize: 12, opacity: 0.75 }}>{c.cat} • {c.hint}</span></div>)}
