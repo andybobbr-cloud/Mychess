@@ -4,9 +4,16 @@ const PID = 'kpamcececmutxdurlast';
 const URL_STR = `https://${PID}.supabase.co`;
 const KEY_STR = 'sb_publishable_aaBSz8LirYvcAefUxlCxEg_3qsG1FDT';
 
-export const supabase = createClient(URL_STR, KEY_STR, {
-  auth: { persistSession: true, autoRefreshToken: true }
-});
+let client: any = null;
+try {
+  client = createClient(URL_STR, KEY_STR, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+} catch (e) {
+  console.error('Supabase init error:', e);
+}
+
+export const supabase = client;
 
 export interface UserProfile {
   id: string;
