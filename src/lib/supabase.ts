@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://mychessgame-henna.vercel.app/';
-const SUPABASE_ANON_KEY = 'sb_publishable_aaBSz8LirYvcAefUxlCxEg_3qsG1FDT';
+const PID = 'kpamcececmutxdurlast';
+const URL_STR = `https://${PID}.supabase.co`;
+const KEY_STR = 'sb_publishable_aaBSz8LirYvcAefUxlCxEg_3qsG1FDT';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+export const supabase = createClient(URL_STR, KEY_STR, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
 
@@ -16,7 +17,6 @@ export interface UserProfile {
   losses: number;
   tier: 'free' | 'pro' | 'ultra' | 'dev';
   is_banned: boolean;
-  ban_reason?: string;
   done_lessons: number[];
 }
 
