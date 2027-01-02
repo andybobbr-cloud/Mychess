@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Chess } from 'chess.js';
+import { Chess, SQUARES } from 'chess.js';
 import { Chessground } from '@lichess-org/chessground';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.brown.css';
@@ -40,8 +40,9 @@ export const BoardArena: React.FC<ArenaProps> = ({
   };
 
   const getDests = (g: Chess) => {
+    const getDests = (g: Chess) => {
     const dests = new Map();
-    g.SQUARES.forEach(s => {
+    SQUARES.forEach(s => {
       const ms = g.moves({ square: s, verbose: true });
       if (ms.length) dests.set(s, ms.map(m => m.to));
     });
