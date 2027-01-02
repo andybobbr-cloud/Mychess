@@ -35,7 +35,7 @@ export const GAME_VARIANTS = [
   { id: '960', name: '2. Шахматы 960', desc: 'Случайная расстановка Фишера', fen: 'nqbrknbr/pppppppp/8/8/8/8/PPPPPPPP/NQBRKNBR w KQkq - 0 1' },
   { id: 'koth', name: '3. Царь горы', desc: 'Выход короля на центральные поля', fen: 'start' },
   { id: '3check', name: '4. Три шаха', desc: 'Победа за три объявленных шаха', fen: 'start' },
-  { id: 'horde', name: '5. Орда', desc: '36 пешек белых против комплекта чёрных', fen: 'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1' },
+    { id: 'horde', name: '5. Орда', desc: 'Армия пешек белых против комплекта чёрных', fen: 'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPKPPP w kq - 0 1' },
   { id: 'atomic', name: '6. Атомные шахматы', desc: 'Взятие взрывает соседние фигуры', fen: 'start' },
   { id: 'racing', name: '7. Гонка королей', desc: 'Марш короля до восьмой горизонтали', fen: '8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1' },
   { id: 'armageddon', name: '8. Армагеддон', desc: '5 мин против 4 мин, ничья в пользу чёрных', fen: 'start' },
