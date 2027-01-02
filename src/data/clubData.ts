@@ -114,10 +114,20 @@ const ISO_196 = [
 ];
 
 const codeToFlag = (c: string) => c.replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
-const regNames = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['ru'], { type: 'region' }) : null;
+const codeToFlag = (c: string) => c.replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+let regNames: any = null;
+try {
+  if (typeof Intl !== 'undefined' && (Intl as any).DisplayNames) {
+    regNames = new (Intl as any).DisplayNames(['ru'], { type: 'region' });
+  }
+} catch {}
 
 export const COUNTRIES = [
-  ...ISO_196.map(code => ({ code, flag: codeToFlag(code), name: regNames?.of(code) || code })),
+  ...ISO_196.map(code => {
+    let name = code;
+    try { if (regNames) name = regNames.of(code) || code; } catch {}
+    return { code, flag: codeToFlag(code), name };
+  }),
   { code: 'FIDE', flag: '♟️', name: 'Международная федерация (ФИДЕ)' }
 ];
 
