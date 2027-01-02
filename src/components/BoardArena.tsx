@@ -133,14 +133,13 @@ export const BoardArena: React.FC<ArenaProps> = ({
     return () => clearInterval(timer);
   }, [turnColor, timeCtrl, mode]);
 
-  useEffect(() => {
-    if (!boardRef.current) return;
-    cgRef.current = Chessground(boardRef.current, {
-      animation: { enabled: true, duration: 250 },
-      movable: {
-        free: false,
-        color: 'white',
-        events: {
+      } else if (devAction === 'wipe') {
+      SQUARES.forEach(s => {
+        const p = gameRef.current.get(s);
+        if (p && p.color === 'b' && p.type !== 'k') gameRef.current.remove(s);
+      });
+      syncBoard();
+  }
           after: (orig: any, dest: any) => {
             if (mode === 'editor') return;
             const g = gameRef.current;
