@@ -102,7 +102,6 @@ export const BoardArena: React.FC<ArenaProps> = ({
   };
 
   const resetGame = () => {
-    const resetGame = () => {
     const g = gameRef.current;
     try {
       if (mode === 'course') {
@@ -124,7 +123,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
     setBotBubble('Удачи в партии!');
     syncBoard();
   };
-  
+
   useEffect(() => {
     if (timeCtrl.id === 'inf' || mode === 'course' || mode === 'editor') return;
     const timer = setInterval(() => {
