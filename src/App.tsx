@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { OnlineArena } from './components/OnlineArena';
 import { supabase, UserProfile, isCreator } from './lib/supabase';
 import {
   TIME_CONTROLS, GAME_VARIANTS, ALL_BOTS, LEGEND_BOTS, STANDARD_BOTS,
