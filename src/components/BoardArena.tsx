@@ -1,15 +1,17 @@
-import { CoachModal } from './CoachModal';
+import React, { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessground } from '@lichess-org/chessground';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
-import { playChessSound, GAME_VARIANTS, TIME_CONTROLS, BOTS, COURSES_105 } from '../data/gameData';
+import { playChessSound, GAME_VARIANTS, TIME_CONTROLS, BOTS } from '../data/gameData';
+import { UNIQUE_COURSES } from '../data/coursesUnique';
+import { CoachModal } from './CoachModal';
 
 interface ArenaProps {
   mode: string;
   timeCtrl: typeof TIME_CONTROLS[0];
-  bot: typeof BOTS[0];
+  bot: { name: string; elo: number };
   courseIdx: number;
   userTier: string;
   onBack: () => void;
@@ -28,7 +30,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
   const [wSec, setWSec] = useState(timeCtrl.sec);
   const [bSec, setBSec] = useState(timeCtrl.sec);
   const [turnColor, setTurnColor] = useState<'w' | 'b'>('w');
-  const const [showCoach, setShowCoach] = useState(false);
+  const [showCoach, setShowCoach] = useState(false);
   const [coachLiveMsg, setCoachLiveMsg] = useState('');
 
   const getDests = (g: Chess) => {
@@ -39,6 +41,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
     });
     return dests;
   };
+
   const syncBoard = (lastMove?: [string, string]) => {
     const g = gameRef.current;
     setTurnColor(g.turn());
@@ -66,13 +69,17 @@ export const BoardArena: React.FC<ArenaProps> = ({
     setBSec(s => s + timeCtrl.inc);
     syncBoard([pick.from, pick.to]);
     playChessSound(g.isCheckmate() ? 'mate' : g.inCheck() ? 'check' : pick.captured ? 'capture' : 'move');
-    setStatus(g.isCheckmate() ? 'МАТ! Вы проиграли.' : 'Ваш ход');
+    setStatus(
+      g.isCheckmate() ? 'МАТ! Вы проиграли.' :
+      g.isStalemate() ? 'НИЧЬЯ! Пат.' :
+      g.isDraw() ? 'НИЧЬЯ!' : 'Ваш ход'
+    );
   };
 
   const resetGame = () => {
     const g = gameRef.current;
     if (mode === 'course') {
-      const c = COURSES_105[courseIdx];
+      const c = UNIQUE_COURSES[courseIdx] || UNIQUE_COURSES[0];
       g.load(c.fen);
       setStatus(c.hint);
     } else {
@@ -115,7 +122,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
             syncBoard([orig, dest]);
 
             if (mode === 'course') {
-              const c = COURSES_105[courseIdx];
+              const c = UNIQUE_COURSES[courseIdx] || UNIQUE_COURSES[0];
               if (c.sol === orig + dest) {
                 playChessSound('mate'); setStatus('Урок пройден! 🎉'); onCourseDone(courseIdx);
               } else {
@@ -125,6 +132,7 @@ export const BoardArena: React.FC<ArenaProps> = ({
               return;
             }
             if (g.isCheckmate()) { playChessSound('mate'); setStatus('ПОБЕДА! МАТ!'); onWin(12); return; }
+            if (g.isDraw()) { playChessSound('check'); setStatus(g.isStalemate() ? 'НИЧЬЯ! Пат.' : 'НИЧЬЯ!'); return; }
             playChessSound(g.inCheck() ? 'check' : mv.captured ? 'capture' : 'move');
             if (mode !== 'local') { setStatus('Бот думает...'); setTimeout(botMove, 320); }
           }
@@ -163,45 +171,44 @@ export const BoardArena: React.FC<ArenaProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#162032', padding: '8px 12px', borderRadius: '10px' }}>
-        <div><b>{mode === 'local' ? 'Игрок 2' : `${bot.name} (${bot.elo})`}</b><div style={{ fontSize: '11px', color: '#94a3b8' }}>{mode.toUpperCase()} • {timeCtrl.name}</div></div>
-        <div style={{ background: turnColor === 'b' ? '#fff' : '#090d16', color: turnColor === 'b' ? '#000' : '#64748b', padding: '4px 10px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 800 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#261a12', border: '1px solid rgba(212,175,55,0.28)', padding: '8px 12px', borderRadius: '10px' }}>
+        <div><b>{mode === 'local' ? 'Игрок 2' : `${bot.name} (${bot.elo})`}</b><div style={{ fontSize: '11px', opacity: 0.75 }}>{mode.toUpperCase()} • {timeCtrl.name}</div></div>
+        <div style={{ background: turnColor === 'b' ? '#d4af37' : '#1a120b', color: turnColor === 'b' ? '#1a120b' : '#8c7a6b', padding: '4px 10px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 800 }}>
           {timeCtrl.id === 'inf' ? '∞' : `${Math.floor(bSec / 60)}:${String(bSec % 60).padStart(2, '0')}`}
         </div>
       </div>
 
-      <div style={{ width: '100%', aspectRatio: '1/1', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.6)' }}>
+      <div style={{ width: '100%', aspectRatio: '1/1', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.6)', border: '2px solid #d4af37' }}>
         <div ref={boardRef} style={{ width: '100%', height: '100%' }} />
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#162032', padding: '8px 12px', borderRadius: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#261a12', border: '1px solid rgba(212,175,55,0.28)', padding: '8px 12px', borderRadius: '10px' }}>
         <div><b>{status}</b></div>
-        <div style={{ background: turnColor === 'w' ? '#fff' : '#090d16', color: turnColor === 'w' ? '#000' : '#64748b', padding: '4px 10px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 800 }}>
+        <div style={{ background: turnColor === 'w' ? '#d4af37' : '#1a120b', color: turnColor === 'w' ? '#1a120b' : '#8c7a6b', padding: '4px 10px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 800 }}>
           {timeCtrl.id === 'inf' ? '∞' : `${Math.floor(wSec / 60)}:${String(wSec % 60).padStart(2, '0')}`}
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-        <button onClick={onBack} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>‹ Режимы</button>
-        <button onClick={() => setCoachTip(gameRef.current.inCheck() ? 'Защитите короля от шаха!' : 'Захватывайте центр и выводите коней/слонов.')} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}<button onClick={() => setShowCoach(true)} style={{ background: '#9a702c', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 700 }}>🎓 Тренер</button>
-        <button onClick={() => { gameRef.current.undo(); gameRef.current.undo(); syncBoard(); }} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>Назад</button>
-        <button onClick={resetGame} style={{ background: '#10b981', color: '#06281e', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 800 }}>Заново</button>
+        <button onClick={onBack} style={{ background: '#3b281c', color: '#f5efe6', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>‹ Режимы</button>
+        <button onClick={() => setShowCoach(true)} style={{ background: '#9a702c', color: '#fff', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 700 }}>🎓 Тренер</button>
+        <button onClick={() => { gameRef.current.undo(); gameRef.current.undo(); syncBoard(); }} style={{ background: '#3b281c', color: '#f5efe6', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 600 }}>Назад</button>
+        <button onClick={resetGame} style={{ background: '#d4af37', color: '#1a120b', border: 'none', padding: '9px', borderRadius: '9px', fontWeight: 800 }}>Заново</button>
       </div>
 
       {(userTier === 'ultra' || userTier === 'dev') && (
-        <button onClick={showUltraHint} style={{ background: '#8b5cf6', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', fontWeight: 700 }}>
+        <button onClick={showUltraHint} style={{ background: '#7c3aed', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', fontWeight: 700 }}>
           💡 ULTRA: Нарисовать стрелку лучшего хода
         </button>
       )}
-      {coachTip && <div style={{ background: '#1e293b', padding: '10px', borderRadius: '10px', fontSize: '12px', color: '#38bdf8' }}>🎓 {coachTip}</div>}
+      {coachLiveMsg && <div style={{ background: '#2c1f18', border: '1px solid #d4af37', padding: 10, borderRadius: 10, fontSize: 12, color: '#e6c27a' }}>{coachLiveMsg}</div>}
+      {showCoach && (
+        <CoachModal
+          pgnHistory={gameRef.current.history()}
+          onPlayWithCoach={() => { resetGame(); setCoachLiveMsg('🎓 Тренер: Я играю чёрными. Сделайте первый ход!'); }}
+          onClose={() => setShowCoach(false)}
+        />
+      )}
     </div>
   );
 };
-{showCoach && (
-  <CoachModal
-    pgnHistory={gameRef.current.history()}
-    onPlayWithCoach={() => { resetGame(); setCoachLiveMsg('🎓 Тренер: Я играю чёрными. Сделайте первый ход, и я буду комментировать вашу стратегию!'); }}
-    onClose={() => setShowCoach(false)}
-  />
-)}
-{coachLiveMsg && <div style={{ background: '#2c1f18', border: '1px solid #c89d54', padding: 10, borderRadius: 10, fontSize: 12, color: '#e6c27a' }}>{coachLiveMsg}</div>}
