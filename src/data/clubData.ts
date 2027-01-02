@@ -114,7 +114,6 @@ const ISO_196 = [
 ];
 
 const codeToFlag = (c: string) => c.replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
-const codeToFlag = (c: string) => c.replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
 let regNames: any = null;
 try {
   if (typeof Intl !== 'undefined' && (Intl as any).DisplayNames) {
